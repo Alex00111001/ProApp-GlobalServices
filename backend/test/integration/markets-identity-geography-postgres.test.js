@@ -128,6 +128,15 @@ test('dynamic public registration creates protected identity and normalized addr
   assert.equal(registration.status, 201, JSON.stringify(await registration.clone().json()));
   const body = await registration.json();
   created.userIds.push(body.user.id);
+  assert.deepEqual(Object.keys(body).sort(), ['accessToken', 'message', 'refreshToken', 'session', 'token', 'user']);
+  assert.deepEqual(Object.keys(body.user).sort(), ['countryCode', 'createdAt', 'email', 'firstName', 'id', 'lastName', 'phone', 'role']);
+  assert.equal(body.user.role, 'CLIENT');
+  assert.equal(body.user.countryCode, 'ES');
+  assert.equal(typeof body.token === 'string' && body.token.length > 0, true);
+  assert.equal(body.token === body.accessToken, true);
+  assert.equal(typeof body.refreshToken === 'string' && body.refreshToken.length >= 32, true);
+  assert.equal(body.session.status, 'ACTIVE');
+  assert.equal(body.session.current, true);
   const document = await prisma.identityDocument.findFirstOrThrow({ where: { userId: body.user.id } });
   assert.equal(document.maskedValue.endsWith('678Z'), true);
   assert.equal(document.encryptedValue.includes('12345678Z'), false);

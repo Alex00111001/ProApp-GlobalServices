@@ -7,7 +7,7 @@ const { responseContract } = require('../shared/http/response-contract');
 const { authResponses } = require('../contracts/auth.responses');
 
 // Rutas públicas
-router.post('/register', registerLimiter, authController.register);
+router.post('/register', registerLimiter, responseContract(authResponses.register), authController.register);
 router.post('/login', loginLimiter, authController.login);
 router.post('/refresh', responseContract(authResponses.refresh), authController.refresh);
 router.post('/password-recovery/request', recoveryLimiter, responseContract(authResponses.requestPasswordRecovery), authController.requestPasswordRecovery);
