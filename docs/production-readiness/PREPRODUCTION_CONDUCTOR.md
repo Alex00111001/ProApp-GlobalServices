@@ -124,7 +124,7 @@ PRR-701/702 para registrar identificadores y referencias, sin valores de credenc
 | --- | --- |
 | API y PostgreSQL | URL de staging, responsable y referencia del proyecto aislado. Identificar por separado las referencias de `DATABASE_URL` para la aplicación y `DIRECT_URL` para migraciones y restauración. Registrar cómo se verifica que ambas apuntan al proyecto esperado. |
 | Admin Web y aplicaciones móviles | URL de Admin Web, orígenes permitidos de staging y referencias de las builds internas de ambas apps. Confirmar que las tres superficies usan la misma API aislada. |
-| Sesiones y proveedores | Referencias de secretos de JWT y sesiones separadas de producción. Identificar cuenta, webhook y destino de correo de pruebas, y confirmar que el proveedor de pagos opera en sandbox. |
+| Sesiones y proveedores | Referencias de secretos de JWT y sesiones separadas de producción. Identificar la cuenta Stripe de pruebas, su endpoint de webhook y la referencia privada del secreto de firma de ese endpoint. Verificar que la clave API y el endpoint pertenecen al mismo sandbox. Identificar el destino de correo de pruebas. |
 | Artefacto y recuperación | Registro de imagen, SHA, digest, SBOM y escaneo. Identificar el destino desechable donde se verificará la restauración y el responsable de registrar sus resultados. |
 
 **Preparación de la base aislada, 25 de noviembre de 2026.** Platform creó
@@ -139,13 +139,16 @@ registro el digest desplegado y el anterior para ensayar la reversión. Registra
 referencia privada de acceso y enlazar la evidencia de imagen non-root, SBOM y escaneo
 antes del ensayo. Consultar la [documentación de imágenes de Render](https://render.com/docs/deploying-an-image).
 
-**Bloqueo de arranque para el ensayo con pagos.** La [configuración de la API](../../backend/src/config/env.js)
-exige una clave Stripe live cuando `NODE_ENV=production`. Usar otro valor hoy
-desactiva controles dependientes de producción, incluido el atributo `Secure` de la
-cookie administrativa. Antes de activar staging, verificar un modo de despliegue
-que conserve los controles de API y cookies, exija credenciales Stripe de prueba
-y rechace credenciales live en staging. Vincular al expediente PRR-701/702 la CI
-del SHA que pruebe ambos casos y el rechazo de claves de prueba en producción.
+**Arranque para el ensayo con pagos.** Configurar `NODE_ENV=production` y
+`DEPLOYMENT_TARGET=staging` en el servicio aislado. La
+[configuración de la API](../../backend/src/config/env.js) conserva los controles
+de arranque y sesión de producción, incluido `Secure` para la cookie administrativa. El destino
+staging solo acepta claves API Stripe de prueba y requiere el secreto de firma del
+webhook dedicado. Producción requiere una clave Stripe live. Vincular al expediente
+PRR-701/702 la CI del SHA y comprobar la cuenta y el endpoint del sandbox antes del
+ensayo. Guardar los secretos en el gestor del entorno.
+Configurar destinos de telemetría y alertas separados, ya que las protecciones de
+arranque usan `NODE_ENV=production` también en staging.
 
 **Ensayo de reserva.** Preparar un único caso con un cliente, un profesional habilitado,
 un servicio y una cuenta administrativa sintéticos. Platform debe identificar el destino
