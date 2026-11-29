@@ -133,6 +133,12 @@ con Data API deshabilitada. Quedan pendientes el registro privado de referencias
 conexión, la verificación de identidad de la base y la ejecución de las migraciones
 del candidato cuando se habilite PRR-702.
 
+**Preparación del artefacto en Render.** Para el candidato de PRR-701/702, usar una
+imagen `linux/amd64` del registro privado referenciada por digest. Conservar en el
+registro el digest desplegado y el anterior para ensayar la reversión. Registrar la
+referencia privada de acceso y enlazar la evidencia de imagen non-root, SBOM y escaneo
+antes del ensayo. Consultar la [documentación de imágenes de Render](https://render.com/docs/deploying-an-image).
+
 **Bloqueo de arranque para el ensayo con pagos.** La [configuración de la API](../../backend/src/config/env.js)
 exige una clave Stripe live cuando `NODE_ENV=production`. Usar otro valor hoy
 desactiva controles dependientes de producción, incluido el atributo `Secure` de la

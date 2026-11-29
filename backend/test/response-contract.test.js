@@ -13,6 +13,7 @@ const { favoriteSchemas } = require('../src/contracts/favorite.responses');
 const { experimentSchemas } = require('../src/contracts/experiment.responses');
 const { publicContentResponses } = require('../src/contracts/public-content.responses');
 const { paymentResponses } = require('../src/contracts/payment.responses');
+const { authResponses } = require('../src/contracts/auth.responses');
 const { bookingResponses } = require('../src/contracts/booking.responses');
 const { operationsResponses } = require('../src/contracts/operations.responses');
 const { adminDirectoryResponses } = require('../src/contracts/admin-directory.responses');
@@ -21,6 +22,26 @@ const { growthResponses } = require('../src/contracts/growth.responses');
 const { buildFunnel } = require('../src/modules/growth/growth-read.service');
 const { dashboardQuerySchema } = require('../src/validators/admin.validators');
 const { serializeJson } = require('../src/shared/http/response-contract');
+
+test('registration serializes its selected user and preserves both access token aliases', () => {
+  const createdAt = new Date('+010000-01-01T00:00:00.000Z');
+  const sessionDate = new Date('2027-01-01T00:00:00.000Z');
+  const response = {
+    message: 'User registered successfully', token: 'synthetic-access', accessToken: 'synthetic-access',
+    refreshToken: 'synthetic-refresh-token-over-32-characters',
+    session: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', status: 'ACTIVE', expiresAt: sessionDate, lastSeenAt: sessionDate, createdAt: sessionDate, current: true },
+    user: { id: 'user', email: 'fixture@example.test', phone: '+34123456789', firstName: 'Test', lastName: 'Customer', role: 'CLIENT', countryCode: 'ES', createdAt, passwordHash: 'private' },
+  };
+  const definition = authResponses.register.responses[201];
+  const result = definition.schema.parse(definition.serialize(response));
+  assert.deepEqual(Object.keys(result).sort(), ['accessToken', 'message', 'refreshToken', 'session', 'token', 'user']);
+  assert.deepEqual(Object.keys(result.user).sort(), ['countryCode', 'createdAt', 'email', 'firstName', 'id', 'lastName', 'phone', 'role']);
+  assert.equal(result.user.createdAt, createdAt.toISOString());
+  assert.equal(result.token, result.accessToken);
+  assert.equal(result.refreshToken, response.refreshToken);
+  assert.equal(Object.hasOwn(result.user, 'passwordHash'), false);
+  assert.equal(definition.schema.safeParse({ ...result, user: { ...result.user, role: 'PROFESSIONAL' } }).success, true);
+});
 
 test('admin session response contracts preserve identity and exclude private session material', () => {
   const expiresAt = new Date('2027-01-01T00:00:00.000Z');
