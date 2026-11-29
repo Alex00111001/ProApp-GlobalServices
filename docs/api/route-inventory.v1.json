@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "status": "AUDITED_SOURCE_INVENTORY_NOT_APPROVED_OPENAPI",
-  "sourceFingerprint": "3c8275e760cf771d3fe67c2ef424fea01d99072e1f257090717a9bfdc5cde132",
+  "sourceFingerprint": "18238dc846b8d811edbb3b711992564ca3987d959c8ce02f993b4dd29c597d9b",
   "routes": [
     {
       "method": "GET",
@@ -29278,7 +29278,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 22
+        "line": 24
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29327,7 +29327,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 25
+        "line": 27
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29373,7 +29373,8 @@
       "classification": "CANONICAL_V1",
       "auth": "PUBLIC",
       "middleware": [
-        "publicReadLimiter"
+        "publicReadLimiter",
+        "responseContract(marketRegistrationResponses.schema)"
       ],
       "rateLimit": {
         "global": {
@@ -29386,7 +29387,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 24
+        "line": 26
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29417,7 +29418,458 @@
       ],
       "ownershipEvidence": [],
       "ordering": [],
-      "responseAuthority": null,
+      "responseAuthority": {
+        "operationId": "marketRegistration.schema",
+        "complete": true,
+        "responses": {
+          "200": {
+            "empty": false,
+            "jsonSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "market": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "const": "ACTIVE"
+                    },
+                    "currencyCode": {
+                      "type": "string"
+                    },
+                    "defaultLocale": {
+                      "type": "string"
+                    },
+                    "supportedLocales": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "capabilities": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "countryCode",
+                    "status",
+                    "currencyCode",
+                    "defaultLocale",
+                    "supportedLocales",
+                    "capabilities"
+                  ],
+                  "additionalProperties": false
+                },
+                "actorType": {
+                  "type": "string",
+                  "enum": [
+                    "CLIENT",
+                    "PROFESSIONAL"
+                  ]
+                },
+                "policyVersion": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "schemaVersion": {
+                  "type": "string"
+                },
+                "locale": {
+                  "type": "string"
+                },
+                "identityDocuments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "$ref": "#/$defs/__schema1"
+                      },
+                      "aliases": {
+                        "$ref": "#/$defs/__schema2"
+                      },
+                      "labelKey": {
+                        "$ref": "#/$defs/__schema3"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "constraints": {
+                        "type": "object",
+                        "properties": {
+                          "maxLength": {
+                            "type": "number",
+                            "const": 64
+                          }
+                        },
+                        "required": [
+                          "maxLength"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "aliases",
+                      "required",
+                      "constraints"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "identitySelection": {
+                  "$ref": "#/$defs/__schema4"
+                },
+                "geography": {
+                  "type": "object",
+                  "properties": {
+                    "levels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "required": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "required"
+                        ],
+                        "additionalProperties": {
+                          "$ref": "#/$defs/__schema5"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "levels"
+                  ],
+                  "additionalProperties": false
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "$ref": "#/$defs/__schema6"
+                    },
+                    "coordinates": {
+                      "$ref": "#/$defs/__schema7"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "capabilities": {
+                  "$ref": "#/$defs/__schema8"
+                }
+              },
+              "required": [
+                "market",
+                "actorType",
+                "policyVersion",
+                "schemaVersion",
+                "locale",
+                "identityDocuments",
+                "geography",
+                "address",
+                "capabilities"
+              ],
+              "additionalProperties": false,
+              "$defs": {
+                "__schema0": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  ]
+                },
+                "__schema1": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema1"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema1"
+                      }
+                    }
+                  ]
+                },
+                "__schema2": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema2"
+                      }
+                    }
+                  ]
+                },
+                "__schema3": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema3"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema3"
+                      }
+                    }
+                  ]
+                },
+                "__schema4": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema4"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema4"
+                      }
+                    }
+                  ]
+                },
+                "__schema5": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema5"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema5"
+                      }
+                    }
+                  ]
+                },
+                "__schema6": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema6"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema6"
+                      }
+                    }
+                  ]
+                },
+                "__schema7": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema7"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema7"
+                      }
+                    }
+                  ]
+                },
+                "__schema8": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema8"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema8"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "wireParity": "RUNTIME_AUTHORITATIVE",
+            "gaps": []
+          }
+        }
+      },
       "consumers": [
         "Customer mobile",
         "Professional mobile"
@@ -29445,7 +29897,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 23
+        "line": 25
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29488,7 +29940,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 28
+        "line": 30
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29535,7 +29987,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 29
+        "line": 31
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29589,7 +30041,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 26
+        "line": 28
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29639,7 +30091,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 27
+        "line": 29
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29693,7 +30145,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 30
+        "line": 32
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -29740,7 +30192,7 @@
       },
       "registration": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 31
+        "line": 33
       },
       "handler": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -32109,7 +32561,14 @@
       "path": "/api/v1/markets/{parameter}/registration-schema",
       "operation": "GET /api/v1/markets/{marketCode}/registration-schema",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "getRegistrationSchema",
+        "sourceDigest": "30c92f7199a3a158a5fda87e37c6a0526573c60446a7f3c1e1030fe44e2c530a",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Customer mobile",
@@ -32612,7 +33071,14 @@
       "path": "/api/v1/markets/{parameter}/registration-schema",
       "operation": "GET /api/v1/markets/{marketCode}/registration-schema",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "registrationSchema",
+        "sourceDigest": "d5af92f8816661116781ca757cb556308f04d8af0d1bd8aefb76c8f2d314b90d",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Professional mobile",
@@ -70091,6 +70557,458 @@
                     },
                     "additionalProperties": {
                       "$ref": "#/$defs/__schema0"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "wireParity": "RUNTIME_AUTHORITATIVE",
+          "gaps": []
+        }
+      }
+    },
+    "GET /api/v1/markets/{marketCode}/registration-schema": {
+      "operationId": "marketRegistration.schema",
+      "complete": true,
+      "responses": {
+        "200": {
+          "empty": false,
+          "jsonSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "market": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "countryCode": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "ACTIVE"
+                  },
+                  "currencyCode": {
+                    "type": "string"
+                  },
+                  "defaultLocale": {
+                    "type": "string"
+                  },
+                  "supportedLocales": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "capabilities": {
+                    "$ref": "#/$defs/__schema0"
+                  }
+                },
+                "required": [
+                  "code",
+                  "countryCode",
+                  "status",
+                  "currencyCode",
+                  "defaultLocale",
+                  "supportedLocales",
+                  "capabilities"
+                ],
+                "additionalProperties": false
+              },
+              "actorType": {
+                "type": "string",
+                "enum": [
+                  "CLIENT",
+                  "PROFESSIONAL"
+                ]
+              },
+              "policyVersion": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "schemaVersion": {
+                "type": "string"
+              },
+              "locale": {
+                "type": "string"
+              },
+              "identityDocuments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "$ref": "#/$defs/__schema1"
+                    },
+                    "aliases": {
+                      "$ref": "#/$defs/__schema2"
+                    },
+                    "labelKey": {
+                      "$ref": "#/$defs/__schema3"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "constraints": {
+                      "type": "object",
+                      "properties": {
+                        "maxLength": {
+                          "type": "number",
+                          "const": 64
+                        }
+                      },
+                      "required": [
+                        "maxLength"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "aliases",
+                    "required",
+                    "constraints"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "identitySelection": {
+                "$ref": "#/$defs/__schema4"
+              },
+              "geography": {
+                "type": "object",
+                "properties": {
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "required": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "required"
+                      ],
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema5"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "levels"
+                ],
+                "additionalProperties": false
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "fields": {
+                    "$ref": "#/$defs/__schema6"
+                  },
+                  "coordinates": {
+                    "$ref": "#/$defs/__schema7"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "capabilities": {
+                "$ref": "#/$defs/__schema8"
+              }
+            },
+            "required": [
+              "market",
+              "actorType",
+              "policyVersion",
+              "schemaVersion",
+              "locale",
+              "identityDocuments",
+              "geography",
+              "address",
+              "capabilities"
+            ],
+            "additionalProperties": false,
+            "$defs": {
+              "__schema0": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  }
+                ]
+              },
+              "__schema1": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema1"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema1"
+                    }
+                  }
+                ]
+              },
+              "__schema2": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema2"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema2"
+                    }
+                  }
+                ]
+              },
+              "__schema3": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema3"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema3"
+                    }
+                  }
+                ]
+              },
+              "__schema4": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema4"
+                    }
+                  }
+                ]
+              },
+              "__schema5": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema5"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema5"
+                    }
+                  }
+                ]
+              },
+              "__schema6": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema6"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema6"
+                    }
+                  }
+                ]
+              },
+              "__schema7": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema7"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema7"
+                    }
+                  }
+                ]
+              },
+              "__schema8": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema8"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema8"
                     }
                   }
                 ]

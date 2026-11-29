@@ -118,6 +118,11 @@ test('dynamic public registration creates protected identity and normalized addr
   assert.equal(schemaResponse.status, 200);
   const schema = await schemaResponse.json();
   assert.equal(schema.geography.levels.length, 3);
+  assert.equal(schema.actorType, 'CLIENT');
+  const professionalSchemaResponse = await fetch(`${baseUrl}/markets/${marketCode}/registration-schema?actorType=PROFESSIONAL&locale=es-ES`);
+  assert.equal(professionalSchemaResponse.status, 200);
+  const professionalSchema = await professionalSchemaResponse.json();
+  assert.deepEqual(professionalSchema, { ...schema, actorType: 'PROFESSIONAL' });
 
   const registration = await fetch(`${apiOrigin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-correlation-id': runId }, body: JSON.stringify({
     email: `${runId}-client@example.test`, phone: `+347${Date.now().toString().slice(-8)}`, password: 'integration-password', firstName: 'Client', lastName: 'Market', role: 'CLIENT',

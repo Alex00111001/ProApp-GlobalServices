@@ -32,6 +32,7 @@ const {
 const { validateManifest } = require('../src/modules/markets/geography-import.service');
 const { addressBody } = require('../src/validators/markets.validators');
 const { redactText, sanitizeTelemetry } = require('../src/modules/observability/redaction');
+const { marketRegistrationResponses } = require('../src/contracts/market-registration.responses');
 
 const policy = {
   id: 'policy-es-1', version: 1, status: 'ACTIVE', reviewStatus: 'APPROVED',
@@ -82,6 +83,24 @@ test('registration schema is server-derived and stale versions are rejected', as
   assert.equal(schema.geography.levels[2].type, 'MUNICIPALITY');
   assert.equal(JSON.stringify(schema).includes('regex'), false);
   assert.throws(() => assertCurrentSchema(activeMarket, policy, 'stale'), (error) => error.code === 'REGISTRATION_SCHEMA_STALE');
+});
+
+test('registration response preserves stored policy extensions for both actor types', async () => {
+  const extendedPolicy = {
+    ...policy,
+    identityPolicy: { documentTypes: [{ type: 'DNI', aliases: ['ID'], labelKey: 'identity.dni', required: true }], selection: { mode: 'ONE_OF', extension: { value: 3 } } },
+    geographyPolicy: { levels: [{ type: 'REGION', level: 1, extension: { display: { label: 'Fixture' } } }] },
+    addressPolicy: { fields: [{ key: 'line1', required: true, custom: { value: 1 } }], coordinates: { mode: 'OPTIONAL' } },
+  };
+  const market = { ...activeMarket, capabilities: { registration: true, extension: { value: 2 } }, policies: [extendedPolicy] };
+  const definition = marketRegistrationResponses.schema.responses[200];
+  for (const actorType of ['CLIENT', 'PROFESSIONAL']) {
+    const result = await getRegistrationSchema({ marketCode: 'ES', actorType, client: { market: { findUnique: async () => market } } });
+    const wire = definition.serialize(result);
+    const parsed = definition.schema.parse(wire);
+    assert.deepEqual(definition.finalizeJson(parsed, wire), wire);
+    assert.equal(parsed.actorType, actorType);
+  }
 });
 
 test('ES, BR, and CL registration schemas are policy-derived without client country branching', async () => {

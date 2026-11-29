@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "status": "SOURCE_INVENTORY_NOT_SEMANTIC_PROOF",
-  "sourceFingerprint": "3c8275e760cf771d3fe67c2ef424fea01d99072e1f257090717a9bfdc5cde132",
+  "sourceFingerprint": "18238dc846b8d811edbb3b711992564ca3987d959c8ce02f993b4dd29c597d9b",
   "semanticClasses": [
     "STRUCTURAL_EQUIVALENT",
     "NORMALIZATION",
@@ -33327,7 +33327,7 @@
       "path": "/api/v1/markets",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 22
+        "line": 24
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -33382,7 +33382,7 @@
       "path": "/api/v1/markets/{marketCode}/divisions",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 25
+        "line": 27
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -33567,7 +33567,7 @@
       "path": "/api/v1/markets/{marketCode}/registration-schema",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 24
+        "line": 26
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -33587,7 +33587,14 @@
           "path": "/api/v1/markets/{parameter}/registration-schema",
           "operation": "GET /api/v1/markets/{marketCode}/registration-schema",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "getRegistrationSchema",
+            "sourceDigest": "30c92f7199a3a158a5fda87e37c6a0526573c60446a7f3c1e1030fe44e2c530a",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         },
         {
           "consumer": "Professional mobile",
@@ -33597,7 +33604,14 @@
           "path": "/api/v1/markets/{parameter}/registration-schema",
           "operation": "GET /api/v1/markets/{marketCode}/registration-schema",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "registrationSchema",
+            "sourceDigest": "d5af92f8816661116781ca757cb556308f04d8af0d1bd8aefb76c8f2d314b90d",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         }
       ],
       "declaredRuntimeContext": {
@@ -33742,7 +33756,7 @@
       "path": "/api/v1/markets/countries",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 23
+        "line": 25
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -33766,7 +33780,7 @@
       "path": "/api/v1/markets/me/addresses",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 28
+        "line": 30
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -33828,7 +33842,7 @@
       "path": "/api/v1/markets/me/addresses",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 29
+        "line": 31
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -34036,7 +34050,7 @@
       "path": "/api/v1/markets/me/identity-documents",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 26
+        "line": 28
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -34098,7 +34112,7 @@
       "path": "/api/v1/markets/me/identity-documents",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 27
+        "line": 29
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -34260,7 +34274,7 @@
       "path": "/api/v1/markets/me/professional-service-areas",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 30
+        "line": 32
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
@@ -34315,7 +34329,7 @@
       "path": "/api/v1/markets/me/professional-service-areas",
       "router": {
         "file": "backend/src/routes/markets.routes.js",
-        "line": 31
+        "line": 33
       },
       "controller": {
         "file": "backend/src/controllers/markets.controller.js",
