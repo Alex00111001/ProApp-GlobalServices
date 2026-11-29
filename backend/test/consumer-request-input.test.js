@@ -11,40 +11,59 @@ const { createBookingSchema, loginSchema } = require('../src/validators/auth.val
 const { bookingCancellationBody, bookingRejectionBody, paymentConfirmationBody, bookingIdParams, bookingListQuery } = require('../src/validators/legacy-request.validators');
 const { normalizeBookingPayload } = require('../src/shared/http/compatibility');
 const { bookingInputContext } = require('../src/contracts/booking.inputs');
+const { marketCode, registrationSchemaQuery } = require('../src/validators/markets.validators');
 const { uuid, booking } = require('./helpers/input-contract-cases');
 
 const inventory = buildInventory();
 const api = buildOpenApi(inventory);
 const ajv = new Ajv({ strict: false }); addFormats(ajv);
-async function executeActualConsumer(entry, args) {
+async function executeActualConsumer(entry, args, data = { user: { role: 'PROFESSIONAL' }, booking: { id: uuid } }) {
   const { source } = consumerMethod(entry);
   const script = entry.consumer === 'Customer mobile' ? `class Consumer { ${source} }; new Consumer()` : `const consumer = { ${source} }; consumer`;
   const calls = [];
   const transport = Object.fromEntries(['post', 'get'].map((method) => [method, async (url, body, config) => {
     calls.push({ method: method.toUpperCase(), url, body: body === undefined ? undefined : JSON.parse(JSON.stringify(body)), config });
-    return { data: { user: { role: 'PROFESSIONAL' }, booking: { id: uuid } } };
+    return { data };
   }]));
   // Only the network and device storage are isolated. The request-building production method is executed unchanged.
   const consumer = vm.runInNewContext(stripTypeScriptTypes(script, { mode: 'strip' }), {
     client: transport, Date, Number, JSON, SecureStore: { setItemAsync: async () => {} }, TOKEN_KEY: 'test-storage-key',
   });
   consumer.client = transport;
-  await consumer[entry.method](...args);
+  const response = await consumer[entry.method](...args);
   assert.equal(calls.length, 1);
-  return calls[0];
+  return { ...calls[0], response };
+}
+
+function registrationResponseFor(actorType) {
+  const capabilities = { professionalServiceAreas: true, fixtureExtension: { source: 'synthetic' } };
+  return {
+    market: { code: 'ES', countryCode: 'ES', status: 'ACTIVE', currencyCode: 'EUR', defaultLocale: 'es-ES', supportedLocales: ['es-ES', 'en'], capabilities },
+    actorType, policyVersion: 1, schemaVersion: 'market-policy:ES:1:fixturehash1', locale: actorType === 'CLIENT' ? 'en' : 'es-ES',
+    identityDocuments: [{ type: 'DNI', aliases: [], labelKey: 'identity.dni', required: true, constraints: { maxLength: 64 } }],
+    identitySelection: 'ONE_OF',
+    geography: { levels: [{ type: 'AUTONOMOUS_COMMUNITY', level: 1, required: true, displayKey: 'fixture.geography' }] },
+    address: { fields: [{ key: 'line1', required: true, maxLength: 200, displayKey: 'fixture.address' }], coordinates: 'OPTIONAL' },
+    capabilities,
+  };
 }
 
 for (const entry of REQUEST_EVIDENCE) test(`${entry.consumer} ${entry.method}: execute actual request builder against wire/runtime authority`, async () => {
+  const registration = entry.operation === 'GET /api/v1/markets/{marketCode}/registration-schema';
+  const actorType = entry.consumer === 'Customer mobile' ? 'CLIENT' : 'PROFESSIONAL';
   const args = entry.method === 'createBooking' ? [{ ...booking, zipCode: booking.postalCode, scheduledTime: '10:30' }, 'consumer-booking-key-001']
     : entry.method === 'login' ? [' PERSON@EXAMPLE.INVALID ', 'unit-placeholder-only']
       : entry.method === 'confirmPayment' ? [uuid, ' pi_example123 ']
-        : entry.method === 'bookings' ? [50] : entry.method === 'getMyBookings' ? [] : [uuid];
-  const sent = await executeActualConsumer(entry, args);
+        : registration ? (actorType === 'CLIENT' ? ['ES', actorType, 'en'] : ['ES'])
+          : entry.method === 'bookings' ? [50] : entry.method === 'getMyBookings' ? [] : [uuid];
+  const registrationResponse = registration ? registrationResponseFor(actorType) : undefined;
+  const sent = await executeActualConsumer(entry, args, registrationResponse);
   assert.equal(sent.method, entry.operation.split(' ')[0]);
   const route = inventory.routes.find((r) => `${r.method} ${r.path}` === entry.operation);
   assert.ok(route);
   assert.ok(inventory.consumers.some((c) => c.operation === entry.operation && c.file === entry.file && c.inputCompatibilityEvidence?.method === entry.method));
-  assert.equal(`/api${sent.url}`.replace(uuid, '{id}'), route.path);
+  const path = registration ? sent.url.replace('/markets/ES/', '/markets/{marketCode}/') : sent.url.replace(uuid, '{id}');
+  assert.equal(`/api${path}`, route.path);
   const operation = api.paths[route.path][route.method.toLowerCase()];
   if (entry.method === 'createBooking') {
     assert.ok(createBookingSchema.safeParse(normalizeBookingPayload(sent.body)).success);
@@ -65,6 +84,13 @@ for (const entry of REQUEST_EVIDENCE) test(`${entry.consumer} ${entry.method}: e
   } else if (entry.method === 'getMyBookings') {
     assert.equal(sent.body, undefined);
     assert.deepEqual(bookingListQuery.parse({}), { page: 1, limit: 10 });
+  } else if (registration) {
+    assert.equal(marketCode.parse(sent.url.split('/')[3]), 'ES');
+    assert.deepEqual(registrationSchemaQuery.parse(sent.body.params),
+      actorType === 'CLIENT' ? { actorType, locale: 'en' } : { actorType });
+    assert.equal(sent.response, registrationResponse);
+    const schema = operation.responses['200'].content['application/json'].schema;
+    assert.equal(ajv.compile({ ...schema, components: api.components })(registrationResponse), true);
   } else {
     assert.ok(bookingIdParams.safeParse({ id: uuid }).success);
     assert.equal(sent.body, undefined, 'Professional/Customer sends bodyless lifecycle command.');

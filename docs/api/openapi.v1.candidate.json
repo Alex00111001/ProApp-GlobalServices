@@ -42208,7 +42208,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 22
+          "line": 24
         },
         "x-homeservices-input-bindings": []
       }
@@ -42328,7 +42328,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 25
+          "line": 27
         },
         "x-homeservices-input-bindings": [
           {
@@ -42407,19 +42407,171 @@
         ],
         "responses": {
           "200": {
-            "description": "Observed runtime response",
-            "x-observed-fields": [],
+            "description": "Runtime-authoritative serialized response",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": true,
-                  "x-homeservices-response-parity": "PENDING_RUNTIME_OUTPUT_SCHEMA"
+                  "properties": {
+                    "market": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "countryCode": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "ACTIVE"
+                        },
+                        "currencyCode": {
+                          "type": "string"
+                        },
+                        "defaultLocale": {
+                          "type": "string"
+                        },
+                        "supportedLocales": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "capabilities": {
+                          "$ref": "#/components/schemas/marketRegistration.schema_200___schema0"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "countryCode",
+                        "status",
+                        "currencyCode",
+                        "defaultLocale",
+                        "supportedLocales",
+                        "capabilities"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "actorType": {
+                      "type": "string",
+                      "enum": [
+                        "CLIENT",
+                        "PROFESSIONAL"
+                      ]
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "schemaVersion": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string"
+                    },
+                    "identityDocuments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "$ref": "#/components/schemas/marketRegistration.schema_200___schema1"
+                          },
+                          "aliases": {
+                            "$ref": "#/components/schemas/marketRegistration.schema_200___schema2"
+                          },
+                          "labelKey": {
+                            "$ref": "#/components/schemas/marketRegistration.schema_200___schema3"
+                          },
+                          "required": {
+                            "type": "boolean"
+                          },
+                          "constraints": {
+                            "type": "object",
+                            "properties": {
+                              "maxLength": {
+                                "type": "number",
+                                "const": 64
+                              }
+                            },
+                            "required": [
+                              "maxLength"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "aliases",
+                          "required",
+                          "constraints"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "identitySelection": {
+                      "$ref": "#/components/schemas/marketRegistration.schema_200___schema4"
+                    },
+                    "geography": {
+                      "type": "object",
+                      "properties": {
+                        "levels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "required": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "required"
+                            ],
+                            "additionalProperties": {
+                              "$ref": "#/components/schemas/marketRegistration.schema_200___schema5"
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "levels"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "fields": {
+                          "$ref": "#/components/schemas/marketRegistration.schema_200___schema6"
+                        },
+                        "coordinates": {
+                          "$ref": "#/components/schemas/marketRegistration.schema_200___schema7"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "capabilities": {
+                      "$ref": "#/components/schemas/marketRegistration.schema_200___schema8"
+                    }
+                  },
+                  "required": [
+                    "market",
+                    "actorType",
+                    "policyVersion",
+                    "schemaVersion",
+                    "locale",
+                    "identityDocuments",
+                    "geography",
+                    "address",
+                    "capabilities"
+                  ],
+                  "additionalProperties": false
                 }
               }
-            }
+            },
+            "x-homeservices-response-parity": "RUNTIME_AUTHORITATIVE"
           },
           "default": {
             "description": "Safe error envelope",
@@ -42434,7 +42586,8 @@
         },
         "x-homeservices-auth": "PUBLIC",
         "x-homeservices-middleware": [
-          "publicReadLimiter"
+          "publicReadLimiter",
+          "responseContract(marketRegistrationResponses.schema)"
         ],
         "x-homeservices-consumers": [
           "Customer mobile",
@@ -42452,7 +42605,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 24
+          "line": 26
         },
         "x-homeservices-input-bindings": [
           {
@@ -42532,7 +42685,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 23
+          "line": 25
         },
         "x-homeservices-input-bindings": []
       }
@@ -42598,7 +42751,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 28
+          "line": 30
         },
         "x-homeservices-input-bindings": []
       },
@@ -42755,7 +42908,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 29
+          "line": 31
         },
         "x-homeservices-input-bindings": [
           {
@@ -42836,7 +42989,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 26
+          "line": 28
         },
         "x-homeservices-input-bindings": []
       },
@@ -42953,7 +43106,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 27
+          "line": 29
         },
         "x-homeservices-input-bindings": [
           {
@@ -43035,7 +43188,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 30
+          "line": 32
         },
         "x-homeservices-input-bindings": []
       },
@@ -43146,7 +43299,7 @@
         },
         "x-homeservices-runtime-source": {
           "file": "backend/src/routes/markets.routes.js",
-          "line": 31
+          "line": 33
         },
         "x-homeservices-input-bindings": [
           {
@@ -45762,6 +45915,285 @@
           }
         ]
       },
+      "marketRegistration.schema_200___schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema0"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema0"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema1": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema1"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema1"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema2": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema2"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema2"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema3": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema3"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema3"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema4": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema4"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema4"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema5": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema5"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema5"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema6": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema6"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema6"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema7": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema7"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema7"
+            }
+          }
+        ]
+      },
+      "marketRegistration.schema_200___schema8": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema8"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.schema_200___schema8"
+            }
+          }
+        ]
+      },
       "publicContent.get_200___schema0": {
         "anyOf": [
           {
@@ -45836,6 +46268,6 @@
     "executedAcceptanceEquivalentBindings": 38,
     "structurallyRepresentedRuntimeRefinedBindings": 3,
     "unprovenCatalogSchemas": 242,
-    "operationsWithoutCompleteResponseSchema": 151
+    "operationsWithoutCompleteResponseSchema": 150
   }
 }

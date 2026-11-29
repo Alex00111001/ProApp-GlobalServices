@@ -2,6 +2,8 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const controller = require('../controllers/markets.controller');
 const { authenticate } = require('../middleware/auth');
+const { responseContract } = require('../shared/http/response-contract');
+const { marketRegistrationResponses } = require('../contracts/market-registration.responses');
 
 const router = express.Router();
 const publicReadLimiter = rateLimit({
@@ -21,7 +23,7 @@ const identityLimiter = rateLimit({
 
 router.get('/', publicReadLimiter, controller.markets);
 router.get('/countries', publicReadLimiter, controller.countries);
-router.get('/:marketCode/registration-schema', publicReadLimiter, controller.registrationSchema);
+router.get('/:marketCode/registration-schema', publicReadLimiter, responseContract(marketRegistrationResponses.schema), controller.registrationSchema);
 router.get('/:marketCode/divisions', publicReadLimiter, controller.divisions);
 router.get('/me/identity-documents', authenticate, controller.identityDocuments);
 router.post('/me/identity-documents', identityLimiter, authenticate, controller.createIdentityDocument);
