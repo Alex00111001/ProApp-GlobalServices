@@ -33,10 +33,10 @@ jobs:
       - name: Load the OCI archive without changing its digest
         run: |
           mkdir -p evidence
-          skopeo copy --preserve-digests oci-archive:/tmp/staging-image.oci.tar \
+          sudo skopeo copy --preserve-digests oci-archive:/tmp/staging-image.oci.tar \
             containers-storage:localhost/homeservices-ci:verify
-          skopeo inspect --raw containers-storage:localhost/homeservices-ci:verify > /tmp/loaded-manifest.json
-          podman image inspect localhost/homeservices-ci:verify > evidence/image-inspect.json
+          sudo skopeo inspect --raw containers-storage:localhost/homeservices-ci:verify > /tmp/loaded-manifest.json
+          sudo podman image inspect localhost/homeservices-ci:verify > evidence/image-inspect.json
       - name: Check artifact identity and image configuration
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -78,7 +78,8 @@ jobs:
             EMAIL_PROVIDER_API_KEY OBSERVABILITY_ALERT_SIGNING_SECRET; do
             export "$name=$(openssl rand -hex 24)"
           done
-          podman run --detach --name staging-smoke --network none --pull never \
+          sudo --preserve-env=STRIPE_API_KEY,STRIPE_WEBHOOK_SECRET,JWT_SECRET,CUSTOMER_SESSION_PEPPER,ADMIN_SESSION_PEPPER,GROWTH_PSEUDONYM_SECRET,EMAIL_PROVIDER_API_KEY,OBSERVABILITY_ALERT_SIGNING_SECRET \
+            podman run --detach --name staging-smoke --network none --pull never \
             -e DEPLOYMENT_TARGET=staging \
             -e DATABASE_URL=postgresql://synthetic:synthetic@127.0.0.1:5432/synthetic \
             -e CORS_ORIGINS=https://app.example.invalid -e ACCOUNT_ACTION_BASE_URL=https://app.example.invalid \
@@ -91,10 +92,10 @@ jobs:
             -e OBSERVABILITY_ALERT_WEBHOOK_CRITICAL_URL=https://alert.example.invalid/critical \
             -e OBSERVABILITY_ALERT_SIGNING_SECRET localhost/homeservices-ci:verify
           for attempt in $(seq 1 30); do
-            if podman exec staging-smoke node -e "fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then exit 0; fi
+            if sudo podman exec staging-smoke node -e "fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then exit 0; fi
             sleep 1
           done
-          podman logs staging-smoke
+          sudo podman logs staging-smoke
           exit 1
       - name: Generate SBOM
         run: |
