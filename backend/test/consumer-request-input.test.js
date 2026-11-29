@@ -11,7 +11,7 @@ const { createBookingSchema, loginSchema } = require('../src/validators/auth.val
 const { bookingCancellationBody, bookingRejectionBody, paymentConfirmationBody, bookingIdParams, bookingListQuery } = require('../src/validators/legacy-request.validators');
 const { normalizeBookingPayload } = require('../src/shared/http/compatibility');
 const { bookingInputContext } = require('../src/contracts/booking.inputs');
-const { marketCode, registrationSchemaQuery } = require('../src/validators/markets.validators');
+const { divisionQuery, marketCode, registrationSchemaQuery } = require('../src/validators/markets.validators');
 const { uuid, booking } = require('./helpers/input-contract-cases');
 
 const inventory = buildInventory();
@@ -48,7 +48,43 @@ function registrationResponseFor(actorType) {
   };
 }
 
-for (const entry of REQUEST_EVIDENCE) test(`${entry.consumer} ${entry.method}: execute actual request builder against wire/runtime authority`, async () => {
+function assertProjectedResponse(operation, response) {
+  const schema = operation.responses['200'].content['application/json'].schema;
+  assert.equal(ajv.compile({ ...schema, components: api.components })(response), true);
+}
+
+const publicMarketReads = new Set(['GET /api/v1/markets', 'GET /api/v1/markets/{marketCode}/divisions']);
+for (const entry of REQUEST_EVIDENCE.filter(({ operation }) => publicMarketReads.has(operation))) {
+  test(`${entry.consumer} ${entry.method}: execute the public market HTTP consumer`, async () => {
+    const divisions = entry.operation.endsWith('/divisions');
+    const args = divisions ? ['ES', uuid] : [];
+    const registration = registrationResponseFor('CLIENT');
+    const response = divisions ? {
+      items: [{ id: 'fixture-child-division', parentId: uuid, level: 2, typeKey: 'PROVINCE', canonicalCode: 'fixture-code',
+        canonicalName: 'Fixture Province', displayNames: { en: 'Fixture Province' }, sourceVersion: 'fixture-version' }],
+      pagination: { page: 1, limit: 100, total: 1, totalPages: 1 },
+    } : { items: [registration.market] };
+    const sent = await executeActualConsumer(entry, args, response);
+
+    const expectedPath = divisions ? '/v1/markets/ES/divisions' : '/v1/markets';
+    assert.equal(sent.method, 'GET');
+    assert.equal(sent.url, expectedPath);
+    if (divisions) {
+      assert.deepEqual(divisionQuery.parse(sent.body.params), { parentId: uuid, page: 1, limit: 100 });
+      const firstPage = await executeActualConsumer(entry, ['ES'], { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 0 } });
+      assert.deepEqual(divisionQuery.parse(firstPage.body.params), { page: 1, limit: 100 });
+      assertProjectedResponse(api.paths['/api/v1/markets/{marketCode}/divisions'].get, firstPage.response);
+    } else assert.equal(sent.body, undefined);
+
+    assert.equal(sent.response, response);
+    const path = entry.operation.split(' ')[1];
+    assertProjectedResponse(api.paths[path].get, response);
+    assert.ok(inventory.consumers.some((call) => call.operation === entry.operation
+      && call.file === entry.file && call.inputCompatibilityEvidence?.method === entry.method));
+  });
+}
+
+for (const entry of REQUEST_EVIDENCE.filter(({ operation }) => !publicMarketReads.has(operation))) test(`${entry.consumer} ${entry.method}: execute actual request builder against wire/runtime authority`, async () => {
   const registration = entry.operation === 'GET /api/v1/markets/{marketCode}/registration-schema';
   const actorType = entry.consumer === 'Customer mobile' ? 'CLIENT' : 'PROFESSIONAL';
   const args = entry.method === 'createBooking' ? [{ ...booking, zipCode: booking.postalCode, scheduledTime: '10:30' }, 'consumer-booking-key-001']
@@ -89,8 +125,7 @@ for (const entry of REQUEST_EVIDENCE) test(`${entry.consumer} ${entry.method}: e
     assert.deepEqual(registrationSchemaQuery.parse(sent.body.params),
       actorType === 'CLIENT' ? { actorType, locale: 'en' } : { actorType });
     assert.equal(sent.response, registrationResponse);
-    const schema = operation.responses['200'].content['application/json'].schema;
-    assert.equal(ajv.compile({ ...schema, components: api.components })(registrationResponse), true);
+    assertProjectedResponse(operation, registrationResponse);
   } else {
     assert.ok(bookingIdParams.safeParse({ id: uuid }).success);
     assert.equal(sent.body, undefined, 'Professional/Customer sends bodyless lifecycle command.');

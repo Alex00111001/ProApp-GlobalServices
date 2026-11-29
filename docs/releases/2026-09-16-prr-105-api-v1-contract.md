@@ -391,7 +391,9 @@ contract and Customer HTTP client evidence are recorded in
 [PR #87](https://github.com/Alex00111001/ProApp-GlobalServices/pull/87). The market registration schema
 response and evidence from both mobile clients are recorded in
 [PR #88](https://github.com/Alex00111001/ProApp-GlobalServices/pull/88). The declared
-policy rule allowlist still needs enforcement at policy validation.
+policy rule allowlist still needs enforcement at policy validation. The public
+market and division list responses and consumer evidence are recorded in
+[PR #89](https://github.com/Alex00111001/ProApp-GlobalServices/pull/89).
 
 Public professional detail (`GET /api/professionals/{id}`) remains open pending a
 compatibility and privacy decision on exact coordinates. The legacy route returns

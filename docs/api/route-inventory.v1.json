@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "status": "AUDITED_SOURCE_INVENTORY_NOT_APPROVED_OPENAPI",
-  "sourceFingerprint": "18238dc846b8d811edbb3b711992564ca3987d959c8ce02f993b4dd29c597d9b",
+  "sourceFingerprint": "1d4ea548a554a264fde1ce4b5d74538715e46d5e743a2c18d3fa5ee5c685bb68",
   "routes": [
     {
       "method": "GET",
@@ -29265,7 +29265,8 @@
       "classification": "CANONICAL_V1",
       "auth": "PUBLIC",
       "middleware": [
-        "publicReadLimiter"
+        "publicReadLimiter",
+        "responseContract(marketRegistrationResponses.markets)"
       ],
       "rateLimit": {
         "global": {
@@ -29298,7 +29299,103 @@
       ],
       "ownershipEvidence": [],
       "ordering": [],
-      "responseAuthority": null,
+      "responseAuthority": {
+        "operationId": "marketRegistration.markets",
+        "complete": true,
+        "responses": {
+          "200": {
+            "empty": false,
+            "jsonSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "countryCode": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "const": "ACTIVE"
+                      },
+                      "currencyCode": {
+                        "type": "string"
+                      },
+                      "defaultLocale": {
+                        "type": "string"
+                      },
+                      "supportedLocales": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "capabilities": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "countryCode",
+                      "status",
+                      "currencyCode",
+                      "defaultLocale",
+                      "supportedLocales",
+                      "capabilities"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ],
+              "additionalProperties": false,
+              "$defs": {
+                "__schema0": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "wireParity": "RUNTIME_AUTHORITATIVE",
+            "gaps": []
+          }
+        }
+      },
       "consumers": [
         "Customer mobile",
         "Professional mobile",
@@ -29314,7 +29411,8 @@
       "classification": "CANONICAL_V1",
       "auth": "PUBLIC",
       "middleware": [
-        "publicReadLimiter"
+        "publicReadLimiter",
+        "responseContract(marketRegistrationResponses.divisions)"
       ],
       "rateLimit": {
         "global": {
@@ -29358,7 +29456,148 @@
       ],
       "ownershipEvidence": [],
       "ordering": [],
-      "responseAuthority": null,
+      "responseAuthority": {
+        "operationId": "marketRegistration.divisions",
+        "complete": true,
+        "responses": {
+          "200": {
+            "empty": false,
+            "jsonSchema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "parentId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "typeKey": {
+                        "type": "string"
+                      },
+                      "canonicalCode": {
+                        "type": "string"
+                      },
+                      "canonicalName": {
+                        "type": "string"
+                      },
+                      "displayNames": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/__schema0"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sourceVersion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "parentId",
+                      "level",
+                      "typeKey",
+                      "canonicalCode",
+                      "canonicalName",
+                      "displayNames",
+                      "sourceVersion"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "pagination": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "items",
+                "pagination"
+              ],
+              "additionalProperties": false,
+              "$defs": {
+                "__schema0": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "$ref": "#/$defs/__schema0"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "wireParity": "RUNTIME_AUTHORITATIVE",
+            "gaps": []
+          }
+        }
+      },
       "consumers": [
         "Customer mobile",
         "Professional mobile"
@@ -32551,7 +32790,14 @@
       "path": "/api/v1/markets",
       "operation": "GET /api/v1/markets",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "getMarkets",
+        "sourceDigest": "ce40e51f2a7df4cca50ef9023bfac893d4dd5088da7f2c111c57a66b95d3a79d",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Customer mobile",
@@ -32578,7 +32824,14 @@
       "path": "/api/v1/markets/{parameter}/divisions",
       "operation": "GET /api/v1/markets/{marketCode}/divisions",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "getDivisions",
+        "sourceDigest": "21d7a4ca9d9862237572ba34d0b78f846398426f9dcc40368fb2039a10b0ad81",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Customer mobile",
@@ -33061,7 +33314,14 @@
       "path": "/api/v1/markets",
       "operation": "GET /api/v1/markets",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "markets",
+        "sourceDigest": "fd17e8d72797496f736c8d61eb3de0e41721f250f8e3707c9ac207c69c906916",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Professional mobile",
@@ -33088,7 +33348,14 @@
       "path": "/api/v1/markets/{parameter}/divisions",
       "operation": "GET /api/v1/markets/{marketCode}/divisions",
       "status": "PATH_METHOD_MATCH",
-      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+      "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+      "inputCompatibilityEvidence": {
+        "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+        "method": "divisions",
+        "sourceDigest": "0dd740d323420c48c38d4ce02168cd789e42ec93feead568a5fcd63a81368596",
+        "scope": "REQUEST_ONLY",
+        "evidence": "backend/test/consumer-request-input.test.js"
+      }
     },
     {
       "consumer": "Professional mobile",
@@ -70527,6 +70794,245 @@
             "required": [
               "exposure",
               "duplicate"
+            ],
+            "additionalProperties": false,
+            "$defs": {
+              "__schema0": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "wireParity": "RUNTIME_AUTHORITATIVE",
+          "gaps": []
+        }
+      }
+    },
+    "GET /api/v1/markets": {
+      "operationId": "marketRegistration.markets",
+      "complete": true,
+      "responses": {
+        "200": {
+          "empty": false,
+          "jsonSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "countryCode": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "const": "ACTIVE"
+                    },
+                    "currencyCode": {
+                      "type": "string"
+                    },
+                    "defaultLocale": {
+                      "type": "string"
+                    },
+                    "supportedLocales": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "capabilities": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "countryCode",
+                    "status",
+                    "currencyCode",
+                    "defaultLocale",
+                    "supportedLocales",
+                    "capabilities"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "additionalProperties": false,
+            "$defs": {
+              "__schema0": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "$ref": "#/$defs/__schema0"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "wireParity": "RUNTIME_AUTHORITATIVE",
+          "gaps": []
+        }
+      }
+    },
+    "GET /api/v1/markets/{marketCode}/divisions": {
+      "operationId": "marketRegistration.divisions",
+      "complete": true,
+      "responses": {
+        "200": {
+          "empty": false,
+          "jsonSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "typeKey": {
+                      "type": "string"
+                    },
+                    "canonicalCode": {
+                      "type": "string"
+                    },
+                    "canonicalName": {
+                      "type": "string"
+                    },
+                    "displayNames": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/__schema0"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sourceVersion": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "parentId",
+                    "level",
+                    "typeKey",
+                    "canonicalCode",
+                    "canonicalName",
+                    "displayNames",
+                    "sourceVersion"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "page",
+                  "limit",
+                  "total",
+                  "totalPages"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
             ],
             "additionalProperties": false,
             "$defs": {

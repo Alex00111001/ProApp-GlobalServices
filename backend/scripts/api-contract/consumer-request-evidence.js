@@ -9,8 +9,12 @@ const REQUEST_EVIDENCE = Object.freeze([
   ['Customer mobile', 'mobile-client/src/services/api.ts', 'login', 'POST /api/auth/login'],
   ['Customer mobile', 'mobile-client/src/services/api.ts', 'confirmPayment', 'POST /api/payments/confirm'],
   ['Customer mobile', 'mobile-client/src/services/api.ts', 'getRegistrationSchema', 'GET /api/v1/markets/{marketCode}/registration-schema'],
+  ['Customer mobile', 'mobile-client/src/services/api.ts', 'getMarkets', 'GET /api/v1/markets'],
+  ['Customer mobile', 'mobile-client/src/services/api.ts', 'getDivisions', 'GET /api/v1/markets/{marketCode}/divisions'],
   ['Professional mobile', 'mobile-professional/src/services/api.ts', 'login', 'POST /api/auth/login'],
   ['Professional mobile', 'mobile-professional/src/services/api.ts', 'registrationSchema', 'GET /api/v1/markets/{marketCode}/registration-schema'],
+  ['Professional mobile', 'mobile-professional/src/services/api.ts', 'markets', 'GET /api/v1/markets'],
+  ['Professional mobile', 'mobile-professional/src/services/api.ts', 'divisions', 'GET /api/v1/markets/{marketCode}/divisions'],
   ...['confirm', 'reject', 'start', 'complete', 'cancel'].map((action) => ['Professional mobile', 'mobile-professional/src/services/api.ts', `${action}Booking`, `POST /api/bookings/{id}/${action}`]),
   ['Professional mobile', 'mobile-professional/src/services/api.ts', 'bookings', 'GET /api/bookings/professional/my-bookings'],
 ].map(([consumer, file, method, operation]) => Object.freeze({ consumer, file, method, operation })));

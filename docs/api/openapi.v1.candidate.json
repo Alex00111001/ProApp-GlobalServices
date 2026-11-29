@@ -42162,19 +42162,64 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Observed runtime response",
-            "x-observed-fields": [],
+            "description": "Runtime-authoritative serialized response",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": true,
-                  "x-homeservices-response-parity": "PENDING_RUNTIME_OUTPUT_SCHEMA"
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "countryCode": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "const": "ACTIVE"
+                          },
+                          "currencyCode": {
+                            "type": "string"
+                          },
+                          "defaultLocale": {
+                            "type": "string"
+                          },
+                          "supportedLocales": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "capabilities": {
+                            "$ref": "#/components/schemas/marketRegistration.markets_200___schema0"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "countryCode",
+                          "status",
+                          "currencyCode",
+                          "defaultLocale",
+                          "supportedLocales",
+                          "capabilities"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
                 }
               }
-            }
+            },
+            "x-homeservices-response-parity": "RUNTIME_AUTHORITATIVE"
           },
           "default": {
             "description": "Safe error envelope",
@@ -42189,7 +42234,8 @@
         },
         "x-homeservices-auth": "PUBLIC",
         "x-homeservices-middleware": [
-          "publicReadLimiter"
+          "publicReadLimiter",
+          "responseContract(marketRegistrationResponses.markets)"
         ],
         "x-homeservices-consumers": [
           "Customer mobile",
@@ -42283,19 +42329,109 @@
         ],
         "responses": {
           "200": {
-            "description": "Observed runtime response",
-            "x-observed-fields": [],
+            "description": "Runtime-authoritative serialized response",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {},
-                  "required": [],
-                  "additionalProperties": true,
-                  "x-homeservices-response-parity": "PENDING_RUNTIME_OUTPUT_SCHEMA"
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "parentId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "typeKey": {
+                            "type": "string"
+                          },
+                          "canonicalCode": {
+                            "type": "string"
+                          },
+                          "canonicalName": {
+                            "type": "string"
+                          },
+                          "displayNames": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/marketRegistration.divisions_200___schema0"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sourceVersion": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "parentId",
+                          "level",
+                          "typeKey",
+                          "canonicalCode",
+                          "canonicalName",
+                          "displayNames",
+                          "sourceVersion"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "pagination"
+                  ],
+                  "additionalProperties": false
                 }
               }
-            }
+            },
+            "x-homeservices-response-parity": "RUNTIME_AUTHORITATIVE"
           },
           "default": {
             "description": "Safe error envelope",
@@ -42310,7 +42446,8 @@
         },
         "x-homeservices-auth": "PUBLIC",
         "x-homeservices-middleware": [
-          "publicReadLimiter"
+          "publicReadLimiter",
+          "responseContract(marketRegistrationResponses.divisions)"
         ],
         "x-homeservices-consumers": [
           "Customer mobile",
@@ -45915,6 +46052,68 @@
           }
         ]
       },
+      "marketRegistration.markets_200___schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.markets_200___schema0"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.markets_200___schema0"
+            }
+          }
+        ]
+      },
+      "marketRegistration.divisions_200___schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/marketRegistration.divisions_200___schema0"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/marketRegistration.divisions_200___schema0"
+            }
+          }
+        ]
+      },
       "marketRegistration.schema_200___schema0": {
         "anyOf": [
           {
@@ -46268,6 +46467,6 @@
     "executedAcceptanceEquivalentBindings": 38,
     "structurallyRepresentedRuntimeRefinedBindings": 3,
     "unprovenCatalogSchemas": 242,
-    "operationsWithoutCompleteResponseSchema": 150
+    "operationsWithoutCompleteResponseSchema": 148
   }
 }

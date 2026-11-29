@@ -24,6 +24,8 @@ const {
   createIdentityDocument,
   digestGeographyRecords,
   getRegistrationSchema,
+  listActiveMarkets,
+  listDivisions,
   reviewIdentityPolicy,
   resolveMarketPolicy,
   schemaVersionFor,
@@ -74,6 +76,34 @@ test('market policy resolution distinguishes active market from country and fail
   assert.equal(resolved.market.country.isoAlpha2, 'ES');
   await assert.rejects(() => resolveMarketPolicy({ marketCode: 'ES', client: { market: { findUnique: async () => ({ ...activeMarket, status: 'DISABLED' }) } } }), (error) => error.code === 'MARKET_UNAVAILABLE');
   await assert.rejects(() => resolveMarketPolicy({ marketCode: 'ES', client: { market: { findUnique: async () => ({ ...activeMarket, policies: [{ ...policy, reviewStatus: 'PENDING' }] }) } } }), (error) => error.code === 'MARKET_POLICY_UNAVAILABLE');
+});
+
+test('public market and division responses preserve selected data, pagination, and empty lists', async () => {
+  const market = { ...activeMarket, capabilities: { registration: true, extension: { label: 'Fixture' } } };
+  const marketResult = await listActiveMarkets({ market: { findMany: async () => [market] } });
+  const marketDefinition = marketRegistrationResponses.markets.responses[200];
+  const marketWire = marketDefinition.serialize(marketResult);
+  assert.deepEqual(marketDefinition.finalizeJson(marketDefinition.schema.parse(marketWire), marketWire), marketWire);
+  assert.deepEqual(marketDefinition.schema.parse({ items: [] }), { items: [] });
+
+  const division = {
+    id: 'division-1', parentId: null, level: 1, typeKey: 'REGION', canonicalCode: 'R1',
+    canonicalName: 'Region one', displayNames: { es: 'Región uno', custom: { label: 'Fixture' } },
+    sourceVersion: 'fixture-version',
+  };
+  const client = {
+    market: { findUnique: async () => market },
+    administrativeDivision: { findMany: async () => [division], count: async () => 3 },
+  };
+  const result = await listDivisions({ marketCode: 'ES', page: 1, limit: 2, client });
+  const definition = marketRegistrationResponses.divisions.responses[200];
+  const wire = definition.serialize(result);
+  assert.deepEqual(definition.finalizeJson(definition.schema.parse(wire), wire), wire);
+  assert.deepEqual(wire.pagination, { page: 1, limit: 2, total: 3, totalPages: 2 });
+  const nullDisplay = { ...wire, items: [{ ...division, displayNames: null }] };
+  assert.deepEqual(definition.finalizeJson(definition.schema.parse(nullDisplay), nullDisplay), nullDisplay);
+  assert.deepEqual(definition.schema.parse({ items: [], pagination: { page: 1, limit: 2, total: 0, totalPages: 0 } }),
+    { items: [], pagination: { page: 1, limit: 2, total: 0, totalPages: 0 } });
 });
 
 test('registration schema is server-derived and stale versions are rejected', async () => {

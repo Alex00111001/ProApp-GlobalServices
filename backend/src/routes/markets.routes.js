@@ -21,10 +21,10 @@ const identityLimiter = rateLimit({
   handler: (req, res) => res.status(429).json({ error: 'Too many identity requests.', code: 'IDENTITY_RATE_LIMITED', correlationId: req.context?.correlationId }),
 });
 
-router.get('/', publicReadLimiter, controller.markets);
+router.get('/', publicReadLimiter, responseContract(marketRegistrationResponses.markets), controller.markets);
 router.get('/countries', publicReadLimiter, controller.countries);
 router.get('/:marketCode/registration-schema', publicReadLimiter, responseContract(marketRegistrationResponses.schema), controller.registrationSchema);
-router.get('/:marketCode/divisions', publicReadLimiter, controller.divisions);
+router.get('/:marketCode/divisions', publicReadLimiter, responseContract(marketRegistrationResponses.divisions), controller.divisions);
 router.get('/me/identity-documents', authenticate, controller.identityDocuments);
 router.post('/me/identity-documents', identityLimiter, authenticate, controller.createIdentityDocument);
 router.get('/me/addresses', authenticate, controller.addresses);
