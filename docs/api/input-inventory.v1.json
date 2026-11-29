@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "status": "SOURCE_INVENTORY_NOT_SEMANTIC_PROOF",
-  "sourceFingerprint": "18238dc846b8d811edbb3b711992564ca3987d959c8ce02f993b4dd29c597d9b",
+  "sourceFingerprint": "1d4ea548a554a264fde1ce4b5d74538715e46d5e743a2c18d3fa5ee5c685bb68",
   "semanticClasses": [
     "STRUCTURAL_EQUIVALENT",
     "NORMALIZATION",
@@ -33347,7 +33347,14 @@
           "path": "/api/v1/markets",
           "operation": "GET /api/v1/markets",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "getMarkets",
+            "sourceDigest": "ce40e51f2a7df4cca50ef9023bfac893d4dd5088da7f2c111c57a66b95d3a79d",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         },
         {
           "consumer": "Professional mobile",
@@ -33357,7 +33364,14 @@
           "path": "/api/v1/markets",
           "operation": "GET /api/v1/markets",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "markets",
+            "sourceDigest": "fd17e8d72797496f736c8d61eb3de0e41721f250f8e3707c9ac207c69c906916",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         },
         {
           "consumer": "Public Web",
@@ -33402,7 +33416,14 @@
           "path": "/api/v1/markets/{parameter}/divisions",
           "operation": "GET /api/v1/markets/{marketCode}/divisions",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "getDivisions",
+            "sourceDigest": "21d7a4ca9d9862237572ba34d0b78f846398426f9dcc40368fb2039a10b0ad81",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         },
         {
           "consumer": "Professional mobile",
@@ -33412,7 +33433,14 @@
           "path": "/api/v1/markets/{parameter}/divisions",
           "operation": "GET /api/v1/markets/{marketCode}/divisions",
           "status": "PATH_METHOD_MATCH",
-          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH"
+          "requestResponseCompatibility": "NOT_PROVEN_BY_PATH_MATCH",
+          "inputCompatibilityEvidence": {
+            "status": "EXECUTABLE_REQUEST_CASES_DECLARED_NOT_GLOBAL_PARITY",
+            "method": "divisions",
+            "sourceDigest": "0dd740d323420c48c38d4ce02168cd789e42ec93feead568a5fcd63a81368596",
+            "scope": "REQUEST_ONLY",
+            "evidence": "backend/test/consumer-request-input.test.js"
+          }
         }
       ],
       "declaredRuntimeContext": {
