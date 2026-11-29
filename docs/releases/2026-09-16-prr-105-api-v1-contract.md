@@ -386,7 +386,9 @@ Professional booking list query evidence is recorded in
 evidence for booking, payment and job completion aggregates is recorded in
 [PR #85](https://github.com/Alex00111001/ProApp-GlobalServices/pull/85). The Admin Web
 session response contracts and mounted checks are recorded in
-[PR #86](https://github.com/Alex00111001/ProApp-GlobalServices/pull/86).
+[PR #86](https://github.com/Alex00111001/ProApp-GlobalServices/pull/86). The mobile registration response
+contract and Customer HTTP client evidence are recorded in
+[PR #87](https://github.com/Alex00111001/ProApp-GlobalServices/pull/87).
 
 Public professional detail (`GET /api/professionals/{id}`) remains open pending a
 compatibility and privacy decision on exact coordinates. The legacy route returns
