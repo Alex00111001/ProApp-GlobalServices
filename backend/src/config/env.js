@@ -100,6 +100,13 @@ const requireProductionSecret = (environment, name, value) => {
 
 const validateEnvironment = (source = process.env) => {
   const environment = source.NODE_ENV || 'development';
+  const deploymentTarget = source.DEPLOYMENT_TARGET || 'production';
+  if (!['production', 'staging'].includes(deploymentTarget)) {
+    throw new Error('DEPLOYMENT_TARGET must be either production or staging.');
+  }
+  if (source.DEPLOYMENT_TARGET && environment !== 'production') {
+    throw new Error('An explicit DEPLOYMENT_TARGET requires NODE_ENV=production.');
+  }
   const corsOrigins = parseCorsOrigins(source.CORS_ORIGINS);
   const jwtSecret = source.JWT_SECRET || 'your-secret-key-change-in-production';
   const stripeApiKey = source.STRIPE_API_KEY || source.STRIPE_SECRET_KEY;
@@ -180,7 +187,12 @@ const validateEnvironment = (source = process.env) => {
     if (corsOrigins.length === 0) {
       throw new Error('CORS_ORIGINS must contain at least one explicit origin in production.');
     }
-    if (!stripeApiKey || !/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(stripeApiKey)) {
+    if (deploymentTarget === 'staging') {
+      const configuredKeys = [source.STRIPE_API_KEY, source.STRIPE_SECRET_KEY].filter(Boolean);
+      if (!configuredKeys.length || configuredKeys.some((key) => !/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(key))) {
+        throw new Error('Stripe keys must be test secret or restricted keys in staging.');
+      }
+    } else if (!stripeApiKey || !/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(stripeApiKey)) {
       throw new Error('STRIPE_API_KEY must be a live secret or restricted key in production.');
     }
     if (!/^whsec_[A-Za-z0-9]+$/.test(stripeWebhookSecret || '')) {

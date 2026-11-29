@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 process.env.DATABASE_URL ||= 'postgresql://user:password@localhost:5432/test';
 const { PERMISSIONS, roleGrantsPermission } = require('../src/modules/identity/permission-catalog');
 const { getPermissionKeys, hasPermission } = require('../src/modules/identity/authorization.service');
@@ -113,6 +114,38 @@ test('production configuration fails closed and accepts an explicit complete con
     GROWTH_PSEUDONYM_SECRET: 'g'.repeat(40),
   };
   const parsed = validateEnvironment(valid);
+  const staging = { ...valid, DEPLOYMENT_TARGET: 'staging', STRIPE_API_KEY: `sk_test_${'c'.repeat(32)}` };
+  assert.equal(validateEnvironment(staging).isProduction, true);
+  assert.equal(validateEnvironment({ ...staging, STRIPE_API_KEY: '', STRIPE_SECRET_KEY: `rk_test_${'d'.repeat(32)}` }).isProduction, true);
+  assert.throws(() => validateEnvironment({ ...staging, STRIPE_API_KEY: valid.STRIPE_API_KEY }), /Stripe keys must be test/);
+  assert.throws(() => validateEnvironment({ ...staging, STRIPE_SECRET_KEY: valid.STRIPE_API_KEY }), /Stripe keys must be test/);
+  assert.throws(() => validateEnvironment({ ...staging, STRIPE_API_KEY: '', STRIPE_SECRET_KEY: '' }), /Stripe keys must be test/);
+  assert.throws(() => validateEnvironment({ ...staging, STRIPE_WEBHOOK_SECRET: '' }), /STRIPE_WEBHOOK_SECRET/);
+  assert.throws(() => validateEnvironment({ ...staging, JWT_SECRET: 'short' }), /JWT_SECRET/);
+  assert.throws(() => validateEnvironment({ ...staging, CORS_ORIGINS: '*' }), /CORS_ORIGINS/);
+  assert.throws(() => validateEnvironment({ ...staging, OTEL_ENABLED: 'false' }), /OTEL_ENABLED/);
+  assert.throws(() => validateEnvironment({ ...valid, STRIPE_API_KEY: staging.STRIPE_API_KEY }), /live secret or restricted key/);
+  assert.throws(() => validateEnvironment({ ...valid, DEPLOYMENT_TARGET: 'production', STRIPE_API_KEY: staging.STRIPE_API_KEY }), /live secret or restricted key/);
+  assert.throws(() => validateEnvironment({ ...staging, NODE_ENV: 'development' }), /requires NODE_ENV=production/);
+  assert.throws(() => validateEnvironment({ ...valid, DEPLOYMENT_TARGET: 'production', NODE_ENV: 'development' }), /requires NODE_ENV=production/);
+  assert.throws(() => validateEnvironment({ ...valid, DEPLOYMENT_TARGET: 'stagin' }), /DEPLOYMENT_TARGET/);
+  const startup = (overrides = {}) => spawnSync(process.execPath, ['-e', `
+    require('./src/config/stripe');
+    const { refreshCookie } = require('./src/controllers/admin-auth.controller');
+    process.stdout.write(refreshCookie('synthetic', new Date('2030-01-01T00:00:00.000Z')));
+  `], {
+    cwd: require('node:path').resolve(__dirname, '..'),
+    env: { NODE_PATH: process.env.NODE_PATH || '', ...staging, ...overrides },
+    encoding: 'utf8',
+  });
+  const stagingStartup = startup();
+  assert.equal(stagingStartup.status, 0, stagingStartup.stderr);
+  assert.match(stagingStartup.stdout, /(?:^|; )Secure(?:;|$)/);
+  assert.match(stagingStartup.stdout, /HttpOnly/);
+  assert.match(stagingStartup.stdout, /SameSite=Strict/);
+  const invalidStartup = startup({ STRIPE_SECRET_KEY: valid.STRIPE_API_KEY });
+  assert.equal(invalidStartup.status, 1);
+  assert.match(invalidStartup.stderr, /Stripe keys must be test/);
   assert.equal(parsed.corsOrigins.length, 2);
   assert.equal(parsed.databaseTransactionMaxWaitMs, 10_000);
   assert.equal(parsed.databaseTransactionTimeoutMs, 10_000);
