@@ -84,6 +84,8 @@ jobs:
             -e DATABASE_URL=postgresql://synthetic:synthetic@127.0.0.1:5432/synthetic \
             -e CORS_ORIGINS=https://app.example.invalid -e ACCOUNT_ACTION_BASE_URL=https://app.example.invalid \
             -e JWT_SECRET -e CUSTOMER_SESSION_PEPPER -e ADMIN_SESSION_PEPPER -e GROWTH_PSEUDONYM_SECRET \
+            -e PROFESSIONAL_COMMISSION_PERCENTAGE=0.10 -e CLIENT_PLATFORM_FEE_PERCENTAGE=0 \
+            -e LEGAL_DOCUMENT_VERSION=2026-08-30 -e STRIPE_CURRENCY=eur \
             -e EMAIL_PROVIDER=http -e EMAIL_PROVIDER_URL=https://email.example.invalid \
             -e EMAIL_PROVIDER_API_KEY \
             -e STRIPE_API_KEY -e STRIPE_WEBHOOK_SECRET \
@@ -92,7 +94,13 @@ jobs:
             -e OBSERVABILITY_ALERT_WEBHOOK_CRITICAL_URL=https://alert.example.invalid/critical \
             -e OBSERVABILITY_ALERT_SIGNING_SECRET localhost/homeservices-ci:verify
           for attempt in $(seq 1 30); do
-            if sudo podman exec staging-smoke node -e "fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then exit 0; fi
+            if [ "$(sudo podman container inspect --format '{{.State.Running}}' staging-smoke)" != true ]; then
+              break
+            fi
+            if sudo podman exec staging-smoke node -e "fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"; then
+              echo '/health/live returned 200 in the networkless staging container' > evidence/liveness.txt
+              exit 0
+            fi
             sleep 1
           done
           sudo podman logs staging-smoke
