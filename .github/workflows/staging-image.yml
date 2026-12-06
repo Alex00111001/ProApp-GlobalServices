@@ -1,0 +1,137 @@
+name: Staging image verification
+
+on:
+  push:
+    branches:
+      - ci/closure/staging-image-build-v2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  image:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the OCI image
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          docker buildx create --name staging-builder --driver docker-container --use
+          docker buildx build --platform linux/amd64 --file backend/Dockerfile \
+            --provenance=false --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --output type=oci,dest=/tmp/staging-image.oci.tar .
+      - name: Load the OCI archive without changing its digest
+        run: |
+          mkdir -p evidence
+          sudo skopeo copy --preserve-digests oci-archive:/tmp/staging-image.oci.tar \
+            containers-storage:localhost/homeservices-ci:verify
+          sudo skopeo inspect --raw containers-storage:localhost/homeservices-ci:verify > /tmp/loaded-manifest.json
+          sudo podman image inspect localhost/homeservices-ci:verify > evidence/image-inspect.json
+      - name: Check artifact identity and image configuration
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, tarfile
+          from pathlib import Path
+          with tarfile.open('/tmp/staging-image.oci.tar') as archive:
+              index = json.load(archive.extractfile('index.json'))
+              manifests = [descriptor for descriptor in index['manifests']
+                           if descriptor.get('platform', {}).get('os') == 'linux'
+                           and descriptor.get('platform', {}).get('architecture') == 'amd64']
+              assert len(manifests) == 1, 'Expected one linux/amd64 OCI manifest'
+              manifest_digest = manifests[0]['digest']
+              digest_type, digest_hex = manifest_digest.split(':', 1)
+              assert digest_type == 'sha256'
+              manifest_bytes = archive.extractfile('blobs/sha256/' + digest_hex).read()
+              assert hashlib.sha256(manifest_bytes).hexdigest() == digest_hex
+              manifest = json.loads(manifest_bytes)
+          assert Path('/tmp/loaded-manifest.json').read_bytes() == manifest_bytes, 'Podman did not retain the OCI manifest'
+          image = json.load(open('evidence/image-inspect.json'))[0]
+          image_config_digest = 'sha256:' + image['Id'].removeprefix('sha256:')
+          assert image_config_digest == manifest['config']['digest']
+          assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+          assert image['Config']['User'] == '65532:65532'
+          assert image['Config']['Labels']['org.opencontainers.image.revision'] == os.environ['SOURCE_SHA']
+          values = image['Config'].get('Env') or []
+          assert [value for value in values if value.startswith('NODE_ENV=')] == ['NODE_ENV=production']
+          assert not any(value.startswith(('DATABASE_URL=', 'DIRECT_URL=', 'STRIPE_', 'DEPLOYMENT_TARGET=')) for value in values)
+          with open('evidence/manifest.json', 'w') as output:
+              json.dump({'sourceSha': os.environ['SOURCE_SHA'], 'ociManifestDigest': manifest_digest,
+                         'imageConfigDigest': image_config_digest, 'platform': 'linux/amd64'}, output, indent=2)
+          PY
+      - name: Verify production-mode liveness without network
+        run: |
+          export STRIPE_API_KEY="sk_test_$(openssl rand -hex 16)"
+          export STRIPE_WEBHOOK_SECRET="whsec_$(openssl rand -hex 16)"
+          for name in JWT_SECRET CUSTOMER_SESSION_PEPPER ADMIN_SESSION_PEPPER GROWTH_PSEUDONYM_SECRET \
+            EMAIL_PROVIDER_API_KEY OBSERVABILITY_ALERT_SIGNING_SECRET; do
+            export "$name=$(openssl rand -hex 24)"
+          done
+          sudo --preserve-env=STRIPE_API_KEY,STRIPE_WEBHOOK_SECRET,JWT_SECRET,CUSTOMER_SESSION_PEPPER,ADMIN_SESSION_PEPPER,GROWTH_PSEUDONYM_SECRET,EMAIL_PROVIDER_API_KEY,OBSERVABILITY_ALERT_SIGNING_SECRET \
+            podman run --detach --name staging-smoke --network none --pull never \
+            -e DEPLOYMENT_TARGET=staging \
+            -e DATABASE_URL=postgresql://synthetic:synthetic@127.0.0.1:5432/synthetic \
+            -e CORS_ORIGINS=https://app.example.invalid -e ACCOUNT_ACTION_BASE_URL=https://app.example.invalid \
+            -e JWT_SECRET -e CUSTOMER_SESSION_PEPPER -e ADMIN_SESSION_PEPPER -e GROWTH_PSEUDONYM_SECRET \
+            -e PROFESSIONAL_COMMISSION_PERCENTAGE=0.10 -e CLIENT_PLATFORM_FEE_PERCENTAGE=0 \
+            -e LEGAL_DOCUMENT_VERSION=2026-08-30 -e STRIPE_CURRENCY=eur \
+            -e EMAIL_PROVIDER=http -e EMAIL_PROVIDER_URL=https://email.example.invalid \
+            -e EMAIL_PROVIDER_API_KEY \
+            -e STRIPE_API_KEY -e STRIPE_WEBHOOK_SECRET \
+            -e OTEL_ENABLED=true -e OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.invalid \
+            -e OBSERVABILITY_ALERT_WEBHOOK_HIGH_URL=https://alert.example.invalid/high \
+            -e OBSERVABILITY_ALERT_WEBHOOK_CRITICAL_URL=https://alert.example.invalid/critical \
+            -e OBSERVABILITY_ALERT_SIGNING_SECRET localhost/homeservices-ci:verify
+          for attempt in $(seq 1 30); do
+            if [ "$(sudo podman container inspect --format '{{.State.Running}}' staging-smoke)" != true ]; then
+              break
+            fi
+            if sudo podman exec staging-smoke /nodejs/bin/node -e "if (process.getuid() !== 65532) process.exit(1); require('@prisma/client'); fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"; then
+              echo '/health/live returned 200 in the networkless staging container' > evidence/liveness.txt
+              exit 0
+            fi
+            sleep 1
+          done
+          sudo podman logs staging-smoke
+          exit 1
+      - name: Generate SBOM
+        run: |
+          docker run --rm --network none -e SYFT_CHECK_FOR_APP_UPDATE=false \
+            --mount type=bind,src=/tmp/staging-image.oci.tar,dst=/image.tar,readonly \
+            anchore/syft:v1.57.2@sha256:9c2563b5fb56e9f5e9cb5b6cf10b9ab0dc6a6d1c1b1e24165bcdf9c8c85a9584 \
+            scan oci-archive:/image.tar -o spdx-json > evidence/sbom.spdx.json
+      - name: Scan image vulnerabilities
+        run: |
+          mkdir /tmp/staging-image-layout
+          tar --no-same-owner --no-same-permissions -xf /tmp/staging-image.oci.tar -C /tmp/staging-image-layout
+          docker run --rm \
+            --mount type=bind,src=/tmp/staging-image-layout,dst=/image,readonly \
+            aquasec/trivy:0.76.2@sha256:6fa071ef8daa2e58b90cbf1710bedca91adbb3bf98693533226f442035b836a6 \
+            image --input /image --scanners vuln --format json --severity HIGH,CRITICAL \
+            --exit-code 1 > evidence/trivy.json
+      - name: Upload image evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-image-evidence-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+      - name: Retain verified OCI archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-image-oci-${{ github.sha }}
+          path: /tmp/staging-image.oci.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
