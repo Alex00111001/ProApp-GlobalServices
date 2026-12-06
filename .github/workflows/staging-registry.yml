@@ -1,0 +1,175 @@
+name: Promote verified staging image
+
+on:
+  push:
+    tags:
+      - staging-registry-*-*-*
+
+  pull_request:
+    branches:
+      - feature/production-control-plane-phase-11
+    paths:
+      - '.github/workflows/staging-registry.yml'
+
+permissions: {}
+
+concurrency:
+  group: homeservices-api-staging
+  cancel-in-progress: false
+
+jobs:
+  registry-preflight:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Verify the authenticated package metadata endpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="$GITHUB_API_URL/user/packages/container/homeservices-api-staging"
+          data=$(mktemp)
+          status=$(curl --silent --show-error --output "$data" --write-out '%{http_code}'             --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' "$endpoint")
+          case "$status" in
+            200) jq -e '.visibility == "private"' "$data" > /dev/null ;;
+            404) echo "Staging package metadata is not present for this token" ;;
+            *) echo "Authenticated package metadata endpoint returned HTTP $status" >&2; exit 1 ;;
+          esac
+
+  promote:
+    if: github.event_name == 'push' && github.repository == 'Alex00111001/ProApp-GlobalServices'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    steps:
+      - name: Check delivery revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify source runs and recover the exact OCI archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^staging-registry-([a-f0-9]{40})-([0-9]+)-([0-9]+)$ ]]
+          expected_source=${BASH_REMATCH[1]}
+          image_run=${BASH_REMATCH[2]}
+          platform_run=${BASH_REMATCH[3]}
+          api="repos/$GITHUB_REPOSITORY"
+          delivery_tip=$(gh api "$api/branches/feature%2Fproduction-control-plane-phase-11" --jq .commit.sha)
+          test "$delivery_tip" = "$GITHUB_SHA"
+
+          root=$(mktemp -d)
+          gh api "$api/actions/runs/$image_run" > "$root/image-run.json"
+          gh api "$api/actions/runs/$platform_run" > "$root/platform-run.json"
+          source_sha=$(jq -er '.head_sha | select(test("^[a-f0-9]{40}$"))' "$root/image-run.json")
+          test "$source_sha" = "$expected_source"
+          test "$(git log --first-parent --format=%H "$delivery_tip" | grep -Fx "$source_sha")" = "$source_sha"
+          for evidence in "image:.github/workflows/staging-image.yml" "platform:.github/workflows/ci.yml"; do
+            jq -e --arg sha "$source_sha" --arg path "${evidence#*:}" --arg repo "$GITHUB_REPOSITORY" '
+              .head_sha == $sha and .path == $path and .head_repository.full_name == $repo
+              and .status == "completed" and .conclusion == "success"
+            ' "$root/${evidence%%:*}-run.json" > /dev/null
+          done
+
+          artifacts="$api/actions/runs/$image_run/artifacts"
+          gh api "$artifacts" > "$root/artifacts.json"
+          artifact() {
+            local name=$1
+            local file=$2
+            local details id digest
+            details=$(jq -ce --arg name "$name" --arg sha "$source_sha" '
+              [.artifacts[] | select(.name == $name and .expired == false and .workflow_run.head_sha == $sha)]
+              | select(length == 1) | .[0] | select(.digest | test("^sha256:[a-f0-9]{64}$"))
+            ' "$root/artifacts.json")
+            id=$(jq -er .id <<< "$details")
+            digest=$(jq -er .digest <<< "$details")
+            gh api "$api/actions/artifacts/$id/zip" > "$file"
+            printf '%s  %s\n' "${digest#sha256:}" "$file" | sha256sum --check --status
+          }
+          artifact "staging-image-evidence-$source_sha" "$root/evidence.zip"
+          artifact "staging-image-oci-$source_sha" "$root/image.zip"
+          unzip -p "$root/evidence.zip" manifest.json > "$root/manifest.json"
+          unzip -p "$root/image.zip" staging-image.oci.tar > "$root/staging-image.oci.tar"
+          manifest_digest=$(jq -er --arg sha "$source_sha" '
+            select(.sourceSha == $sha and .platform == "linux/amd64")
+            | .ociManifestDigest | select(test("^sha256:[a-f0-9]{64}$"))
+          ' "$root/manifest.json")
+          tar -xOf "$root/staging-image.oci.tar" index.json | jq -e --arg digest "$manifest_digest" '
+            [.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")]
+            | length == 1 and .[0].digest == $digest
+          ' > /dev/null
+          tar -xOf "$root/staging-image.oci.tar" "blobs/sha256/${manifest_digest#sha256:}" \
+            | sha256sum | grep -qFx "${manifest_digest#sha256:}  -"
+          printf 'PROMOTION_DIR=%s\nSOURCE_SHA=%s\nMANIFEST_DIGEST=%s\n' \
+            "$root" "$source_sha" "$manifest_digest" >> "$GITHUB_ENV"
+      - name: Publish only to the private staging package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          slug=homeservices-api-staging
+          account=${GITHUB_REPOSITORY_OWNER,,}
+          package="ghcr.io/$account/$slug"
+          tagged="$package:sha-$SOURCE_SHA"
+          api="$GITHUB_API_URL/user/packages/container/$slug"
+          api_status() {
+            curl --silent --show-error --output "$PROMOTION_DIR/package.json" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' "$api"
+          }
+          package_status=$(api_status)
+          case "$package_status" in
+            200) jq -e '.visibility == "private"' "$PROMOTION_DIR/package.json" > /dev/null ;;
+            404) ;; # First publication to this fixed personal namespace defaults to private.
+            *) echo "Cannot confirm the staging package visibility" >&2; exit 1 ;;
+          esac
+
+
+          anonymous_status=$(curl --silent --show-error --output "$PROMOTION_DIR/anonymous-token.json" \
+            --write-out '%{http_code}' --get 'https://ghcr.io/token' \
+            --data-urlencode 'service=ghcr.io' --data-urlencode "scope=repository:$account/$slug:pull")
+          case "$anonymous_status" in
+            401|403) ;;
+            200)
+              anonymous_token=$(jq -er '.token | strings | select(length > 0)' "$PROMOTION_DIR/anonymous-token.json")
+              tags_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+                --header "Authorization: Bearer $anonymous_token" "https://ghcr.io/v2/$account/$slug/tags/list")
+              case "$tags_status" in
+                401|403|404) ;;
+                *) echo "Existing registry package is accessible anonymously or its visibility is uncertain" >&2; exit 1 ;;
+              esac
+              ;;
+            *) echo "Cannot confirm anonymous access to the staging registry package" >&2; exit 1 ;;
+          esac
+          authfile="$PROMOTION_DIR/registry-auth.json"
+          trap 'rm -f -- "$authfile"' EXIT
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$authfile" --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          if skopeo inspect --raw --authfile "$authfile" "docker://$tagged" > "$PROMOTION_DIR/current.json" 2> "$PROMOTION_DIR/current-error.txt"; then
+            test "$(sha256sum "$PROMOTION_DIR/current.json" | cut -d ' ' -f 1)" = "${MANIFEST_DIGEST#sha256:}"
+          else
+            if [[ "$package_status" != 404 ]]; then
+              grep -Eiq 'manifest unknown' "$PROMOTION_DIR/current-error.txt"
+            fi
+            skopeo copy --preserve-digests --dest-authfile "$authfile" \
+            "oci-archive:$PROMOTION_DIR/staging-image.oci.tar" "docker://$tagged"
+          fi
+          skopeo inspect --raw --authfile "$authfile" "docker://$package@$MANIFEST_DIGEST" \
+            | sha256sum | grep -qFx "${MANIFEST_DIGEST#sha256:}  -"
+          test "$(api_status)" = 200
+          jq -e '.visibility == "private"' "$PROMOTION_DIR/package.json" > /dev/null
+
+          printf '{"auths":{}}\n' > "$PROMOTION_DIR/anonymous.json"
+          if skopeo inspect --raw --authfile "$PROMOTION_DIR/anonymous.json" "docker://$package@$MANIFEST_DIGEST" \
+            > /dev/null 2> "$PROMOTION_DIR/anonymous-error.txt"; then
+            echo "Staging registry image permits anonymous pulls" >&2
+            exit 1
+          fi
+          grep -Eiq 'unauthorized|authentication required|denied' "$PROMOTION_DIR/anonymous-error.txt"
+          printf 'Private staging image `%s@%s`\n\nSource commit `%s`\n' \
+            "$package" "$MANIFEST_DIGEST" "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
