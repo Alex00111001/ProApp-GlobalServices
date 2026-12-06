@@ -61,7 +61,7 @@ jobs:
           image_config_digest = 'sha256:' + image['Id'].removeprefix('sha256:')
           assert image_config_digest == manifest['config']['digest']
           assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
-          assert image['Config']['User'] == 'node'
+          assert image['Config']['User'] == '65532:65532'
           assert image['Config']['Labels']['org.opencontainers.image.revision'] == os.environ['SOURCE_SHA']
           values = image['Config'].get('Env') or []
           assert [value for value in values if value.startswith('NODE_ENV=')] == ['NODE_ENV=production']
@@ -97,7 +97,7 @@ jobs:
             if [ "$(sudo podman container inspect --format '{{.State.Running}}' staging-smoke)" != true ]; then
               break
             fi
-            if sudo podman exec staging-smoke node -e "fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"; then
+            if sudo podman exec staging-smoke /nodejs/bin/node -e "if (process.getuid() !== 65532) process.exit(1); require('@prisma/client'); fetch('http://127.0.0.1:3000/health/live').then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"; then
               echo '/health/live returned 200 in the networkless staging container' > evidence/liveness.txt
               exit 0
             fi
