@@ -13,10 +13,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: homeservices-api-staging
-  cancel-in-progress: false
-
 jobs:
   registry-preflight:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -42,6 +38,9 @@ jobs:
     if: github.event_name == 'push' && github.repository == 'Alex00111001/ProApp-GlobalServices'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: homeservices-api-staging
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: read
@@ -117,16 +116,15 @@ jobs:
           slug=homeservices-api-staging
           account=${GITHUB_REPOSITORY_OWNER,,}
           package="ghcr.io/$account/$slug"
-          tagged="$package:sha-$SOURCE_SHA"
+          tagged="$package:sha-$SOURCE_SHA-${MANIFEST_DIGEST#sha256:}"
           api="$GITHUB_API_URL/user/packages/container/$slug"
           api_status() {
             curl --silent --show-error --output "$PROMOTION_DIR/package.json" --write-out '%{http_code}' \
             --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' "$api"
           }
-          package_status=$(api_status)
-          case "$package_status" in
+          case "$(api_status)" in
             200) jq -e '.visibility == "private"' "$PROMOTION_DIR/package.json" > /dev/null ;;
-            404) ;; # First publication to this fixed personal namespace defaults to private.
+            404) echo "Provision and verify the private staging package before promotion" >&2; exit 1 ;;
             *) echo "Cannot confirm the staging package visibility" >&2; exit 1 ;;
           esac
 
@@ -153,9 +151,7 @@ jobs:
           if skopeo inspect --raw --authfile "$authfile" "docker://$tagged" > "$PROMOTION_DIR/current.json" 2> "$PROMOTION_DIR/current-error.txt"; then
             test "$(sha256sum "$PROMOTION_DIR/current.json" | cut -d ' ' -f 1)" = "${MANIFEST_DIGEST#sha256:}"
           else
-            if [[ "$package_status" != 404 ]]; then
-              grep -Eiq 'manifest unknown' "$PROMOTION_DIR/current-error.txt"
-            fi
+            grep -Eiq 'manifest unknown' "$PROMOTION_DIR/current-error.txt"
             skopeo copy --preserve-digests --dest-authfile "$authfile" \
             "oci-archive:$PROMOTION_DIR/staging-image.oci.tar" "docker://$tagged"
           fi
