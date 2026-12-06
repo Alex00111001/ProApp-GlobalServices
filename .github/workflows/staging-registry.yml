@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - staging-registry-*-*-*
+      - staging-registry-bootstrap
 
   pull_request:
     branches:
@@ -35,7 +36,7 @@ jobs:
           esac
 
   promote:
-    if: github.event_name == 'push' && github.repository == 'Alex00111001/ProApp-GlobalServices'
+    if: github.event_name == 'push' && github.ref_name != 'staging-registry-bootstrap' && github.repository == 'Alex00111001/ProApp-GlobalServices'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -169,3 +170,76 @@ jobs:
           grep -Eiq 'unauthorized|authentication required|denied' "$PROMOTION_DIR/anonymous-error.txt"
           printf 'Private staging image `%s@%s`\n\nSource commit `%s`\n' \
             "$package" "$MANIFEST_DIGEST" "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  bootstrap:
+    if: github.event_name == 'push' && github.ref_name == 'staging-registry-bootstrap' && github.repository == 'Alex00111001/ProApp-GlobalServices'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: homeservices-api-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Provision a private package with a synthetic marker
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          delivery_tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/feature%2Fproduction-control-plane-phase-11" --jq .commit.sha)
+          test "$delivery_tip" = "$GITHUB_SHA"
+          test "$(gh api "users/$GITHUB_REPOSITORY_OWNER" --jq .type)" = User
+
+          root=$(mktemp -d)
+          trap 'rm -rf -- "$root"' EXIT
+          account=${GITHUB_REPOSITORY_OWNER,,}
+          slug=homeservices-api-staging
+          package="ghcr.io/$account/$slug"
+          endpoint="$GITHUB_API_URL/user/packages/container/$slug"
+          status() {
+            curl --silent --show-error --output "$root/package.json" --write-out '%{http_code}' \
+              --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' "$endpoint"
+          }
+          case "$(status)" in
+            200)
+              jq -e '.visibility == "private"' "$root/package.json" > /dev/null
+              echo 'Private staging package already exists' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+              ;;
+            404) ;;
+            *) echo 'Cannot determine whether the destination already exists' >&2; exit 1 ;;
+          esac
+
+          anonymous_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --get https://ghcr.io/token --data-urlencode service=ghcr.io \
+            --data-urlencode "scope=repository:$account/$slug:pull")
+          case "$anonymous_status" in
+            401|403) ;;
+            *) echo 'Destination is discoverable or registry status is uncertain' >&2; exit 1 ;;
+          esac
+
+          mkdir "$root/context"
+          printf '%s\n' 'Home Services staging registry marker' > "$root/context/marker.txt"
+          printf '%s\n' 'FROM scratch' 'COPY marker.txt /staging-registry-marker.txt' > "$root/context/Dockerfile"
+          docker buildx create --name registry-bootstrap --driver docker-container --use
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+            --output "type=oci,dest=$root/marker.tar" "$root/context"
+          printf '%s' "$GH_TOKEN" | skopeo login --authfile "$root/auth.json" \
+            --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+          skopeo copy --preserve-digests --dest-authfile "$root/auth.json" \
+            "oci-archive:$root/marker.tar" "docker://$package:bootstrap-marker"
+
+          for attempt in 1 2 3 4 5; do
+            case "$(status)" in
+              200)
+                jq -e '.visibility == "private"' "$root/package.json" > /dev/null
+                echo 'Private staging package provisioned with a synthetic marker' >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              404) sleep 2 ;;
+              *) break ;;
+            esac
+          done
+          echo 'Private staging package metadata could not be verified' >&2
+          exit 1
