@@ -26,6 +26,9 @@ if (!process.env.DATABASE_URL) {
 const databaseUrl = new URL(process.env.DATABASE_URL);
 if (!process.env.DIRECT_URL) throw new Error('DIRECT_URL must point to the same isolated database.');
 const directUrl = new URL(process.env.DIRECT_URL);
+if (databaseUrl.search || directUrl.search || databaseUrl.hash || directUrl.hash) {
+  throw new Error('Booking transition integration tests require database URLs without query parameters or fragments.');
+}
 if (directUrl.hostname !== databaseUrl.hostname || (directUrl.port || '5432') !== (databaseUrl.port || '5432') || directUrl.pathname !== databaseUrl.pathname) {
   throw new Error('DIRECT_URL and DATABASE_URL must identify the same isolated database.');
 }
@@ -460,12 +463,9 @@ for (const order of ['capture-first', 'reject-first', 'concurrent']) {
 }
 
 // Full application HTTP evidence; only Stripe's external transport is simulated.
-test('authenticated customer, professional and admin follow one paid booking over HTTP', async () => {
+test('authenticated customer, professional and admin follow one paid booking over HTTP', async (t) => {
   const { hashPassword } = require('../../src/utils/password');
-  const { bootstrapRbac } = require('../../src/modules/identity/bootstrap-rbac');
   const stripe = require('../../src/config/stripe');
-  const previousCreate = stripe.paymentIntents.create;
-  const previousRetrieve = stripe.paymentIntents.retrieve;
   const fixture = await createFixture();
   let appServer;
   let preparedIntent;
@@ -479,8 +479,8 @@ test('authenticated customer, professional and admin follow one paid booking ove
       id: fixture.adminUserId, email: adminEmail, phone: `+347${fixture.id.replaceAll('-', '').slice(0, 9)}`,
       passwordHash, firstName: 'Synthetic', lastName: 'Admin', role: 'CLIENT', countryCode: 'ES',
     } });
-    await bootstrapRbac(prisma);
-    const role = await prisma.role.findUniqueOrThrow({ where: { key: 'SUPER_ADMIN' } });
+    const role = await prisma.role.findUnique({ where: { key: 'SUPPORT_ADMIN' } });
+    assert.ok(role, 'Run npm run seed:rbac against homeservices_ci before this suite');
     await prisma.userRoleAssignment.create({ data: { userId: fixture.adminUserId, roleId: role.id, status: 'ACTIVE' } });
     fixture.categoryId = randomUUID();
     fixture.serviceId = randomUUID();
@@ -490,14 +490,17 @@ test('authenticated customer, professional and admin follow one paid booking ove
       id: fixture.serviceId, professionalId: fixture.professionalId, categoryId: fixture.categoryId,
       name: 'Synthetic service', basePrice: '100.00', duration: 60,
     } });
-    stripe.paymentIntents.create = async (input) => {
-      preparedIntent = { ...input, id: `pi_${fixture.id.replaceAll('-', '')}`, client_secret: randomUUID(), status: 'succeeded' };
+    t.mock.method(stripe.paymentIntents, 'create', async (input) => {
+      preparedIntent = { ...input, id: `pi_${fixture.id.replaceAll('-', '')}`, client_secret: randomUUID(), status: 'requires_payment_method' };
       return preparedIntent;
-    };
-    stripe.paymentIntents.retrieve = async (id) => {
+    });
+    t.mock.method(stripe.paymentIntents, 'retrieve', async (id) => {
       assert.equal(id, preparedIntent.id);
-      return preparedIntent;
-    };
+      return { ...preparedIntent, status: 'succeeded', amount_received: preparedIntent.amount };
+    });
+    t.mock.method(stripe.paymentIntents, 'cancel', async () => {
+      assert.fail('Unexpected cancellation of the synthetic payment intent');
+    });
     appServer = http.createServer(require('../../src/app'));
     await new Promise((resolve) => appServer.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${appServer.address().port}`;
@@ -532,6 +535,7 @@ test('authenticated customer, professional and admin follow one paid booking ove
     assert.equal(payment.body.payment.status, 'COMPLETED');
     const early = await call(`/api/bookings/${fixture.bookingId}/complete`, { token: professional });
     assert.equal(early.status, 409);
+    assert.equal(early.body.code, 'BOOKING_TRANSITION_CONFLICT');
     for (const [action, expected] of [['confirm', 'CONFIRMED'], ['start', 'IN_PROGRESS'], ['complete', 'COMPLETED']]) {
       const result = await call(`/api/bookings/${fixture.bookingId}/${action}`, { token: professional });
       assert.equal(result.status, 200, action);
@@ -546,8 +550,6 @@ test('authenticated customer, professional and admin follow one paid booking ove
       assert.equal(result.body.booking.payment.status, 'COMPLETED');
     }
   } finally {
-    stripe.paymentIntents.create = previousCreate;
-    stripe.paymentIntents.retrieve = previousRetrieve;
     if (appServer) await new Promise((resolve, reject) => appServer.close((error) => error ? reject(error) : resolve()));
     await cleanup();
   }
