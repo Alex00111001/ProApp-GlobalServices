@@ -74,7 +74,10 @@ jobs:
             -e EMAIL_PROVIDER_API_KEY -e OTLP_TOKEN -e OBSERVABILITY_ALERT_SIGNING_SECRET \
             homeservices-staging-receiver:ci
           trap 'docker stop homeservices-staging-receiver-ci >/dev/null' EXIT
-          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:3081/health/ready
+          if ! curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 1 --max-time 2 http://127.0.0.1:3081/health/ready; then
+            docker logs homeservices-staging-receiver-ci
+            exit 1
+          fi
       - name: Reject stale API source inventory
         run: |
           npm --prefix backend run api:inventory:check
