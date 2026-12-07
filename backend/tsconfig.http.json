@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "target": "ES2022",
+    "module": "Node16"
+  },
+  "files": [
+    "src/shared/http/response-contract.js"
+  ]
+}
