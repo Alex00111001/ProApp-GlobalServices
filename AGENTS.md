@@ -28,7 +28,7 @@ Country- or market-specific structural, legal, identity, geography, address, loc
 
 ## Task classification
 
-Before substantial implementation, record:
+Classify substantial implementation before starting. For routine LOW/MEDIUM changes, keep the risk, scope and applicable checks in the linked PR. For HIGH/CRITICAL work, record:
 
 ```text
 Task classification
@@ -42,7 +42,7 @@ Task classification
 - Required verification: <tests/checks/evidence>
 ```
 
-Use `docs/agent-governance/MODEL_ROUTING.md`. Payments, ledger, refunds, payouts, pricing/commission, authentication/authorization, production migrations, privacy architecture, and production readiness require the DEEP tier for design or final review.
+Use `docs/agent-governance/MODEL_ROUTING.md`. Require independent DEEP review for HIGH/CRITICAL changes. Treat money/Stripe, ledger, auth/RBAC, privacy/RGPD, production data migrations, territorial access and go-live decisions as HIGH/CRITICAL when they affect those controls.
 
 ## Skills
 
@@ -60,11 +60,9 @@ Financial work additionally requires Decimal/minor-unit arithmetic, explicit tra
 
 Report exact checks executed and unverified areas. Do not weaken tests to match an implementation or claim completion from generated code alone.
 
-Every completed stage must identify its commit SHA, PR or delivery reference, required CI run for that
-exact SHA, and release/evidence record. Historical or different-SHA CI does not close current work.
-Notion and other trackers are coordination projections, not sources of technical truth; they may move to
-`HECHO` only after repository, CI, migration/rehearsal, and applicable human evidence are linked and
-verified. Missing, skipped, failed, inaccessible, or expired required evidence keeps the work open.
+Track functional blocks with GitHub Issues and Milestones, with Projects as an optional view. For routine LOW/MEDIUM changes, the linked PR, diff and green CI for the exact delivered SHA are sufficient delivery records. Use a release record for HIGH/CRITICAL work and when formal release acceptance requires it. Link applicable migration, rehearsal and human approval evidence. Missing, skipped, failed, inaccessible or expired required evidence keeps the Issue open.
+
+Full CI remains mandatory: `npm run verify`, dependency audit, isolated PostgreSQL 17 migration and integration gates, and Gitleaks for committed history and the tracked tree. Use additive, compatibility-preserving migrations; follow the existing approval process for any later destructive step.
 
 ## Safety and repository hygiene
 
@@ -72,7 +70,7 @@ verified. Missing, skipped, failed, inaccessible, or expired required evidence k
 - Never reset shared/production databases or use `prisma db push` as migration history.
 - Never expose, copy, or commit secrets, tokens, connection strings, payment data, or unnecessary personal data.
 - Do not deploy to production, rotate production secrets, or execute live charges/refunds/payouts/high-impact advertising without explicit authorization at the moment of action.
-- Require human approval and four-eyes controls where policy defines them.
+- Obtain explicit operator authorization at the moment of any production, market or CASH activation or real financial action. Require human approval and four-eyes controls where policy defines them.
 
 ## Change metadata
 
