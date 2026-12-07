@@ -61,6 +61,20 @@ jobs:
           JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
           ADMIN_SESSION_PEPPER: ci-only-admin-session-pepper-at-least-32-characters
         run: npm run verify
+      - name: Verify the staging receiver container
+        run: |
+          context=ops/staging-receiver
+          docker build --tag homeservices-staging-receiver:ci "$context"
+          test "$(docker image inspect --format '{{.Config.User}}' homeservices-staging-receiver:ci)" = '65532:65532'
+          export EMAIL_PROVIDER_API_KEY="$(openssl rand -hex 32)"
+          export OTLP_TOKEN="$(openssl rand -hex 32)"
+          export OBSERVABILITY_ALERT_SIGNING_SECRET="$(openssl rand -hex 32)"
+          docker run --detach --rm --name homeservices-staging-receiver-ci \
+            -p 127.0.0.1:3081:3000 -e DEPLOYMENT_TARGET=staging \
+            -e EMAIL_PROVIDER_API_KEY -e OTLP_TOKEN -e OBSERVABILITY_ALERT_SIGNING_SECRET \
+            homeservices-staging-receiver:ci
+          trap 'docker stop homeservices-staging-receiver-ci >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:3081/health/ready
       - name: Reject stale API source inventory
         run: |
           npm --prefix backend run api:inventory:check
