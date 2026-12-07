@@ -1,7 +1,6 @@
 # Staging rehearsal receiver
 
-Run this image as a separate Frankfurt web service with repository-root Docker
-context and Dockerfile `ops/staging-receiver/Dockerfile`. Use `/health/ready`
+Run this image as a separate Frankfurt web service with the `ops/staging-receiver` Docker context and Dockerfile `ops/staging-receiver/Dockerfile`. Use `/health/ready`
 as the health check. Set `DEPLOYMENT_TARGET=staging` and provision distinct
 random values through the secret store for `EMAIL_PROVIDER_API_KEY`,
 `OTLP_TOKEN`, and `OBSERVABILITY_ALERT_SIGNING_SECRET`.
