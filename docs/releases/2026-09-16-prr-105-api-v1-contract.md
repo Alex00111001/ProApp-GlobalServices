@@ -395,6 +395,10 @@ policy rule allowlist still needs enforcement at policy validation. The public
 market and division list responses and consumer evidence are recorded in
 [PR #89](https://github.com/Alex00111001/ProApp-GlobalServices/pull/89).
 
+The mounted HTTP booking journey with PostgreSQL 17 and a simulated Stripe provider is
+recorded in [PR #96](https://github.com/Alex00111001/ProApp-GlobalServices/pull/96).
+Rehearsal with the installed clients and Stripe sandbox remains pending in isolated staging.
+
 Public professional detail (`GET /api/professionals/{id}`) remains open pending a
 compatibility and privacy decision on exact coordinates. The legacy route returns
 them and the separately projected public catalog also declares them. The booking
