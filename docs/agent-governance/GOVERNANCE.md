@@ -49,8 +49,7 @@ Create an ADR for a new/changed bounded context, system of record, framework or 
 ### Evidence-based closure
 
 Git commit history, required CI for the exact SHA, migration/rehearsal output, release records, and
-applicable human approvals are the authoritative completion evidence. Planning systems such as Notion
-are projections for coordination and never override repository or CI state.
+applicable human approvals are the authoritative completion evidence. GitHub Issues and Milestones track functional blocks and dependencies. GitHub Projects may mirror linked PR and Issue state with built-in workflows. No external tracker or synchronization is required.
 
 A task or capability may be marked complete only when its acceptance criteria link the exact delivered
 revision to all required successful checks. Historical CI, a different SHA, skipped required jobs,
@@ -58,6 +57,17 @@ generated code, mocks without required integration, screenshots without reproduc
 unverified narrative are insufficient. If Git/CI evidence is unavailable, stale, failed, or cannot be
 read, the state remains pending, blocked, or in review. External legal, provider, store, infrastructure,
 backup, staging, and production approvals remain independently required and time-bounded.
+
+For routine LOW/MEDIUM changes, use the linked PR, diff and exact-SHA CI as the delivery record.
+Group coherent work by functional block. Require independent DEEP review and a release record for
+HIGH/CRITICAL changes. Create ADRs only for the architectural decisions listed above. Record formal
+release evidence and human acceptance where the PRR requires them.
+
+Link every delivery PR to its Issue. GitHub native closing keywords apply to eligible merges into
+the default branch. Use them only when all required acceptance evidence is already verified for
+the delivered revision. For non-default delivery branches or gates that run after merge, use
+a plain issue reference and keep the Issue open until the exact integrated SHA and all applicable
+gates pass. A Projects view may reflect PR integration automatically while the Issue remains open.
 
 ## Shared skill architecture
 
@@ -81,11 +91,7 @@ Review this governance, the model map, skill descriptions, external register, an
 
 ## Governed engineering skill constraints
 
-MVP = DISCARDED. Target = COMPLETE + STABLE + PUBLISHABLE + PRODUCTION-READY.
-All first-party and approved external skills follow the existing acceptance definition above.
-Notion holds the Production Readiness Backlog; GitHub holds technical source/evidence; Codex is
-an implementation agent; CI executes verification; PRR governs acceptance. Do not create another
-backlog, redefine HECHO, decide human gates or advance automatically into the next PRR.
+The first controlled launch targets the complete transactional core for Spain (ES). Defer nonessential F9/F10/F11 scope; retain the durable architecture and all applicable product, security, financial, privacy, migration and release gates for the launched scope. CI executes verification and PRR governs acceptance. Human gates and authorization for each PRR remain in force.
 
 Verification-before-completion is permanent:
 
@@ -98,7 +104,7 @@ suite or a different-SHA CI run. Do not skip required tests, weaken assertions, 
 for green results, ignore CI or alter acceptance gates. For tooling-only work use relevant
 format/discovery/scope verification; it does not satisfy product acceptance gates.
 
-Skills never authorize Production, Markets, CASH or F11 runtime activation. Load
+Production, market and CASH activation, live financial actions and F11 activation require explicit authorization at the moment of action. Load
 `systematic-engineering` for dependency planning/root-cause/TDD procedure and
 `api-contract-engineering` for runtime-authoritative contract analysis. Read-only preparation
 of PRR-105 is not permission to implement it or start PRR-106.

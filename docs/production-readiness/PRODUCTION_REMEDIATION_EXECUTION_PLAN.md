@@ -5,9 +5,6 @@
 - Fuente de evidencia: `docs/production-readiness/SYSTEMATIC_PROJECT_AUDIT_AND_ROADMAP.md`
 - Baseline de código auditado: `dc338f296ca52097aac1e557f8bfa4522b7fda7c`
 - Rama: `feature/production-control-plane-phase-11`
-- Notion plan: `https://app.notion.com/p/3d92a44b846d817d9459d5fb07af710a`
-- Notion backlog: `https://app.notion.com/p/fe1259a2c90047788e2430b8644b9768`
-- Notion registro maestro: `https://app.notion.com/p/3d92a44b846d8143a051f75ad428da3a`
 - Decisión actual: **NO-GO**
 
 PRR-0 quedó cerrado el 2026-09-12 con gobernanza versionada, cuarentena CASH fail-closed, inventario
@@ -52,7 +49,7 @@ Reglas del programa:
 6. No se borra historia financiera, legal, audit, identidad o decisiones de acceso; se compensa o
    anonimiza únicamente mediante workflows aprobados.
 7. Markets, dinero real, publicación externa y producción permanecen apagados hasta sus gates.
-8. Notion es una proyección de seguimiento. Git, CI, migraciones, release records y aprobaciones
+8. GitHub Issues y Milestones registran el seguimiento. Git, CI, migraciones, release records y aprobaciones
    firmadas son la evidencia autoritativa.
 
 ## 3. Impacto de gobernanza y autorización requerida
@@ -64,9 +61,9 @@ Reglas del programa:
 | GOV-01 | Crear ADR 0008 de elegibilidad territorial sin GPS | nueva frontera de seguridad, proveedor GeoIP, contrato público y fail-closed | aprobación de arquitectura, security, privacy, legal y Product |
 | GOV-02 | Actualizar `IMPLEMENTATION_PLAN.md` con F8.6 y este programa PRR | la secuencia F1-F11 no contiene la remediación descubierta | aprobación del owner de arquitectura |
 | GOV-03 | Ampliar `MARKETS_IDENTITY_GEOGRAPHY.md` con `TerritorialAccessPolicy/Decision` y matriz de rutas | mantener Market como autoridad y evitar lógica nacional en clientes | arquitectura + security/privacy |
-| GOV-04 | Añadir a `GOVERNANCE.md` la regla de cierre basada en SHA/CI y la condición de que Notion no es autoridad | impedir estados “HECHO” sin evidencia reproducible | owner de gobernanza |
+| GOV-04 | Añadir a `GOVERNANCE.md` la regla de cierre basada en SHA/CI y seguimiento en GitHub | impedir estados “HECHO” sin evidencia reproducible | owner de gobernanza |
 | GOV-05 | Formalizar decisión sobre efectivo: deshabilitarlo o aprobar un workflow compensatorio | el flujo actual viola estados y evidencia financiera | Product + Finance + Security; ADR financiero si se conserva |
-| GOV-06 | Actualizar AGENTS/Definition of Done para exigir enlace PR, SHA, CI, migrations y release record al cerrar | alinear ejecución humana/AI con el tracker | owner de gobernanza |
+| GOV-06 | Actualizar AGENTS/Definition of Done para exigir enlace PR, SHA, CI, migrations y el registro de release cuando aplique al cerrar | alinear ejecución humana/AI con el tracker | owner de gobernanza |
 
 ### 3.2 Artefactos que no necesitan cambio por ahora
 
@@ -80,22 +77,18 @@ Los cambios GOV-01 a GOV-06 fueron autorizados explícitamente por el usuario el
 autorización cubre repositorio y verificación test/staging; no cubre producción, activación de Market,
 rotación de secretos, mutaciones destructivas ni acciones financieras reales.
 
-## 4. Contrato de seguimiento GitHub ↔ Notion
+## 4. Seguimiento en GitHub
 
-El backlog inicial contiene 52 tareas con `Task ID` único, organizadas en PRR-0 a PRR-8. Notion
-incluye una vista por estado y otra de ruta crítica P0.
+Usar GitHub Issues para los bloques del plan, conservando su ID PRR, dependencias y
+criterios de aceptación. Agruparlos en Milestones y usar Projects como vista opcional.
+Enlazar el PR y la CI del SHA exacto. En LOW/MEDIUM, PR, diff y CI bastan como registro
+rutinario. En HIGH/CRITICAL, adjuntar revisión DEEP independiente y registro de release.
+Enlazar las migraciones, ensayos, rollback y aprobaciones que correspondan a cada bloque.
 
-Cada tarea de Notion debe registrar:
-
-- `Task ID`, ola, dominio, prioridad y riesgo;
-- estado y dependencias;
-- commit SHA y URL de PR;
-- URL de ejecución GitHub Actions del SHA exacto;
-- checks requeridos y resultado;
-- ruta del release record/evidence manifest;
-- aceptación humana requerida y estado;
-- rollback/flag;
-- fecha de última verificación.
+GitHub refleja la integración del PR automáticamente. El cierre nativo del Issue
+requiere un merge elegible a la rama por defecto y todos los criterios ya verificados.
+Para ramas de entrega distintas de la predeterminada o CI posterior al merge, usar una
+referencia simple y cerrar el Issue solo al verificar el SHA integrado y sus gates.
 
 Estados permitidos:
 
@@ -138,10 +131,6 @@ La CI actual conserva sus tres jobs —quality, PostgreSQL y secrets— y se amp
 | `performance-security` | carga/soak, SAST/DAST, upload adversarial y límites | budgets + findings |
 | `release-evidence` | agrega todos los checks del mismo SHA | `production-readiness-evidence.json` firmado/atestiguado |
 
-La sincronización automática a Notion sólo puede copiar resultados de GitHub; no puede transformar un
-fallo, skip o ausencia en éxito. El workflow debe usar un secreto de integración de alcance mínimo,
-protección de entorno y sin exponer payloads o PII.
-
 ## 6. Backlog ejecutable
 
 Las tareas están dimensionadas para producir un incremento verificable. Una tarea de más de dos días
@@ -156,7 +145,7 @@ debe dividirse antes de entrar en `EN CURSO`.
 | PRR-003 | Inventario read-only de bookings/payments potencialmente afectados | PRR-001 | query revisada, sin mutación, evidencia acotada |
 | PRR-004 | Publicar baseline y obtener CI del SHA exacto | credencial GitHub válida | tres jobs actuales verdes |
 | PRR-005 | Crear ADR 0008 y actualizar autoridad F8.6 | PRR-001 | revisión Architecture/Security/Privacy/Product |
-| PRR-006 | Incorporar regla SHA/CI/Notion a gobernanza | PRR-001 | docs coherentes y review aprobado |
+| PRR-006 | Incorporar regla SHA/CI y GitHub Issues a gobernanza | PRR-001 | docs coherentes y review aprobado |
 
 ### PRR-1 — Integridad de dominio y contratos
 
@@ -303,7 +292,7 @@ El programa sólo puede declarar `PRODUCTION_READY_CANDIDATE` si:
 - E2E cubre cliente, profesional, admin, público y proveedores sandbox;
 - Markets siguen apagados salvo transición explícita aprobada;
 - evidencia legal, fiscal, privacy, stores, infraestructura y ownership está vigente;
-- auditoría independiente confirma que documentación y Notion coinciden con Git/CI.
+- auditoría independiente confirma que documentación y seguimiento en GitHub coinciden con Git/CI.
 
 `PRODUCTION_READY_CANDIDATE` no activa producción. La activación PRR-806 requiere una nueva orden
 explícita del usuario para el release/digest exacto.

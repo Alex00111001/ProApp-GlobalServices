@@ -99,6 +99,15 @@ cuando los responsables confirman duración, capacidad y fechas de decisiones ex
 | 4 | Integrar PRR-6 sobre el entorno verificado | Artefactos reproducibles y recorridos E2E de cliente, profesional, Admin y Web contra el candidato integrado. Guardar los resultados. |
 | 5 | Ensayar PRR-703 a PRR-706 y preparar PRR-801/802 | Restauración real con RTO/RPO medidos, carga y alertas verificadas, F11 con aprobación aplicable, simulacros de canary, rollback y parada de emergencia, builds internos y runbooks operativos. |
 
+Prioridad aprobada para el primer lanzamiento en España (ES): agrupar cambios por recorrido
+y priorizar HTTP/E2E del núcleo cliente, profesional, pagos y Admin (M1). Incorporar
+`checkJs` incremental en backend (M3), mantener 2–3 frentes independientes y retirar
+worktrees cerrados tras comprobar que no contienen trabajo pendiente (M4), y preparar
+idioma, permisos y builds móviles (M5). Diferir F9/F10/F11 no esenciales (M6). La
+topología de workers requiere una decisión de arquitectura si cambia responsabilidades
+o controles operativos. Las dependencias vigentes de PRR-705/706 y las pruebas de
+canary, rollback y parada de emergencia siguen siendo exigibles donde el plan las requiere.
+
 ### Trabajo paralelo que reduce esperas
 
 **Preflight de staging, 24 de noviembre de 2026.** En el SHA `ae65df4f`, el repositorio
@@ -190,10 +199,10 @@ integración mediante sus protecciones ordinarias. Verificar después el SHA int
    autorizado cuyas dependencias estén satisfechas. Registrar responsable, revisor, entorno,
    alcance, pruebas, rollback y decisión pendiente en el ítem PRR correspondiente.
 2. Dividir el bloque por dominio o contrato, con una prueba observable por entrega. Ejecutar primero
-   checks focalizados. Cerrar con CI completa para el SHA exacto, enlace al PR o referencia de entrega
-   y registro de release. Si hay evidencia ausente, caducada o fallida, mantener abierto el ítem.
+   checks focalizados. Enlazar en el Issue de GitHub el PR o referencia de entrega y
+   la CI completa del SHA exacto. Para LOW/MEDIUM, usar PR, diff y CI como registro. Para HIGH/CRITICAL y aceptación formal, enlazar el registro de release aplicable. Si falta evidencia, mantener abierto el Issue.
 3. Registrar cada bloqueo con evidencia, responsable y condición de desbloqueo. Mientras se resuelve,
-   avanzar trabajo independiente autorizado. Tomar Git y CI como autoridad para reflejar el estado en Notion.
+   avanzar trabajo independiente autorizado. Usar Issues y Milestones de GitHub, con Projects como vista opcional. Aplicar las reglas de cierre de la gobernanza.
 4. Aplicar el [routing](../agent-governance/MODEL_ROUTING.md) en velocidad Standard. Luna para inventario
    y evidencia mecánica, **GPT-6.1 Terra** para implementación acotada y verificación, Sol para diseño
    y revisión DEEP, Astra para escalación excepcional. Registrar el modelo realmente utilizado.

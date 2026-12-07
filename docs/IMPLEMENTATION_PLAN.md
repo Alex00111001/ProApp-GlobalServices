@@ -344,7 +344,7 @@ phase completion. The authoritative finding set and the executable PRR-0 through
 PRR precedes F11 runtime implementation: contain unsafe cash mutation; repair domain/API integrity;
 implement F8.6; close identity/privacy/legal/professional/storage/financial gaps; complete frontend and
 E2E journeys; establish reproducible infrastructure, restore and staging; then execute F11 and a fresh
-independent release audit. Notion tracks progress but cannot make a task complete without Git and CI
+independent release audit. GitHub Issues and Milestones track progress, with completion governed by Git and CI
 evidence for the exact SHA.
 
 ### Phase 11 — Production Control Plane and Go-Live Orchestrator
