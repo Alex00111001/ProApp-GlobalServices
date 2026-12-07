@@ -24,8 +24,13 @@ if (!process.env.DATABASE_URL) {
 }
 
 const databaseUrl = new URL(process.env.DATABASE_URL);
+if (!process.env.DIRECT_URL) throw new Error('DIRECT_URL must point to the same isolated database.');
+const directUrl = new URL(process.env.DIRECT_URL);
+if (directUrl.hostname !== databaseUrl.hostname || (directUrl.port || '5432') !== (databaseUrl.port || '5432') || directUrl.pathname !== databaseUrl.pathname) {
+  throw new Error('DIRECT_URL and DATABASE_URL must identify the same isolated database.');
+}
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
-if (!loopbackHosts.has(databaseUrl.hostname) || databaseUrl.pathname.replace(/^\/+/, '') !== 'homeservices_ci') {
+if (!['postgres:', 'postgresql:'].includes(databaseUrl.protocol) || !['postgres:', 'postgresql:'].includes(directUrl.protocol) || !loopbackHosts.has(databaseUrl.hostname) || databaseUrl.pathname.replace(/^\/+/, '') !== 'homeservices_ci') {
   throw new Error('Booking transition integration tests refuse non-loopback or non-homeservices_ci DATABASE_URL targets.');
 }
 
@@ -173,6 +178,7 @@ const cleanFixture = async (fixture) => {
   await prisma.auditLog.deleteMany({ where: { resourceId: { in: additionalIds } } });
   await prisma.idempotencyRecord.deleteMany({ where: { scope: `booking:create:${fixture.clientUserId}` } });
   await prisma.booking.deleteMany({ where: { id: { in: additionalIds } } });
+  if (!fixture.paymentId) fixture.paymentId = (await prisma.payment.findUnique({ where: { bookingId: fixture.bookingId }, select: { id: true } }))?.id || null;
   const payouts = await prisma.payout.findMany({ where: { bookingId: fixture.bookingId }, select: { id: true } });
   const refunds = await prisma.refund.findMany({ where: { bookingId: fixture.bookingId }, select: { id: true } });
   const payoutIds = payouts.map((item) => item.id);
@@ -199,6 +205,7 @@ const cleanFixture = async (fixture) => {
   if (fixture.refundPolicyId) await prisma.refundPolicy.delete({ where: { id: fixture.refundPolicyId } });
   await prisma.earning.deleteMany({ where: { bookingId: fixture.bookingId } });
   if (fixture.paymentId) await prisma.payment.deleteMany({ where: { id: fixture.paymentId } });
+  await prisma.bookingService.deleteMany({ where: { bookingId: fixture.bookingId } });
   await prisma.booking.deleteMany({ where: { id: fixture.bookingId } });
   await prisma.clientProfile.deleteMany({ where: { id: fixture.clientId } });
   if (fixture.serviceId) await prisma.service.deleteMany({ where: { id: fixture.serviceId } });
@@ -207,7 +214,12 @@ const cleanFixture = async (fixture) => {
     await prisma.category.deleteMany({ where: { id: fixture.categoryId } });
   }
   await prisma.professionalProfile.deleteMany({ where: { id: fixture.professionalId } });
-  await prisma.user.deleteMany({ where: { id: { in: [fixture.clientUserId, fixture.professionalUserId] } } });
+  const fixtureUserIds = [fixture.clientUserId, fixture.professionalUserId, ...(fixture.adminUserId ? [fixture.adminUserId] : [])];
+  await prisma.customerSession.deleteMany({ where: { userId: { in: fixtureUserIds } } });
+  await prisma.adminSession.deleteMany({ where: { userId: { in: fixtureUserIds } } });
+  await prisma.auditLog.deleteMany({ where: { actorId: { in: fixtureUserIds } } });
+  await prisma.userRoleAssignment.deleteMany({ where: { userId: { in: fixtureUserIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: fixtureUserIds } } });
 };
 
 const cleanup = async () => {
@@ -446,3 +458,97 @@ for (const order of ['capture-first', 'reject-first', 'concurrent']) {
     } finally { await cleanup(); }
   });
 }
+
+// Full application HTTP evidence; only Stripe's external transport is simulated.
+test('authenticated customer, professional and admin follow one paid booking over HTTP', async () => {
+  const { hashPassword } = require('../../src/utils/password');
+  const { bootstrapRbac } = require('../../src/modules/identity/bootstrap-rbac');
+  const stripe = require('../../src/config/stripe');
+  const previousCreate = stripe.paymentIntents.create;
+  const previousRetrieve = stripe.paymentIntents.retrieve;
+  const fixture = await createFixture();
+  let appServer;
+  let preparedIntent;
+  try {
+    const password = randomUUID();
+    const passwordHash = await hashPassword(password);
+    await prisma.user.updateMany({ where: { id: { in: [fixture.clientUserId, fixture.professionalUserId] } }, data: { passwordHash } });
+    fixture.adminUserId = randomUUID();
+    const adminEmail = `${runId}-${fixture.id}-admin@example.test`;
+    await prisma.user.create({ data: {
+      id: fixture.adminUserId, email: adminEmail, phone: `+347${fixture.id.replaceAll('-', '').slice(0, 9)}`,
+      passwordHash, firstName: 'Synthetic', lastName: 'Admin', role: 'CLIENT', countryCode: 'ES',
+    } });
+    await bootstrapRbac(prisma);
+    const role = await prisma.role.findUniqueOrThrow({ where: { key: 'SUPER_ADMIN' } });
+    await prisma.userRoleAssignment.create({ data: { userId: fixture.adminUserId, roleId: role.id, status: 'ACTIVE' } });
+    fixture.categoryId = randomUUID();
+    fixture.serviceId = randomUUID();
+    await prisma.category.create({ data: { id: fixture.categoryId, name: `${runId}-${fixture.id}`, slug: fixture.id } });
+    await prisma.professionalCategory.create({ data: { professionalId: fixture.professionalId, categoryId: fixture.categoryId } });
+    await prisma.service.create({ data: {
+      id: fixture.serviceId, professionalId: fixture.professionalId, categoryId: fixture.categoryId,
+      name: 'Synthetic service', basePrice: '100.00', duration: 60,
+    } });
+    stripe.paymentIntents.create = async (input) => {
+      preparedIntent = { ...input, id: `pi_${fixture.id.replaceAll('-', '')}`, client_secret: randomUUID(), status: 'succeeded' };
+      return preparedIntent;
+    };
+    stripe.paymentIntents.retrieve = async (id) => {
+      assert.equal(id, preparedIntent.id);
+      return preparedIntent;
+    };
+    appServer = http.createServer(require('../../src/app'));
+    await new Promise((resolve) => appServer.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${appServer.address().port}`;
+    const call = async (path, { token, body, headers = {}, method = 'POST' } = {}) => {
+      const response = await fetch(`${base}${path}`, {
+        method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    const login = async (email, admin = false) => {
+      const result = await call(admin ? '/api/v1/admin/auth/login' : '/api/auth/login', { body: { email, password } });
+      assert.equal(result.status, admin ? 201 : 200);
+      return result.body.accessToken;
+    };
+    const client = await login(`${runId}-${fixture.id}-client@example.test`);
+    const professional = await login(`${runId}-${fixture.id}-professional@example.test`);
+    const admin = await login(adminEmail, true);
+    const created = await call('/api/bookings', { token: client, headers: { 'idempotency-key': `journey-${fixture.id}` }, body: {
+      professionalId: fixture.professionalId, scheduledDate: '2030-01-03T10:00:00.000Z',
+      address: 'Synthetic integration fixture', city: 'Madrid', state: 'Madrid', postalCode: '28001',
+      services: [{ serviceId: fixture.serviceId, quantity: 1 }],
+    } });
+    assert.equal(created.status, 201);
+    fixture.bookingId = created.body.booking.id;
+    assert.equal(created.body.booking.status, 'PENDING');
+    const intent = await call('/api/payments/create-intent', { token: client, body: { bookingId: fixture.bookingId } });
+    assert.equal(intent.status, 200);
+    fixture.paymentId = (await prisma.payment.findUniqueOrThrow({ where: { bookingId: fixture.bookingId } })).id;
+    const payment = await call('/api/payments/confirm', { token: client, body: { bookingId: fixture.bookingId, paymentIntentId: intent.body.paymentIntentId } });
+    assert.equal(payment.status, 200);
+    assert.equal(payment.body.payment.status, 'COMPLETED');
+    const early = await call(`/api/bookings/${fixture.bookingId}/complete`, { token: professional });
+    assert.equal(early.status, 409);
+    for (const [action, expected] of [['confirm', 'CONFIRMED'], ['start', 'IN_PROGRESS'], ['complete', 'COMPLETED']]) {
+      const result = await call(`/api/bookings/${fixture.bookingId}/${action}`, { token: professional });
+      assert.equal(result.status, 200, action);
+      assert.equal(result.body.booking.status, expected);
+      assert.equal(result.body.booking.id, fixture.bookingId);
+    }
+    for (const [path, token] of [[`/api/bookings/${fixture.bookingId}`, client], [`/api/v1/admin/bookings/${fixture.bookingId}`, admin]]) {
+      const result = await call(path, { token, method: 'GET' });
+      assert.equal(result.status, 200);
+      assert.equal(result.body.booking.id, fixture.bookingId);
+      assert.equal(result.body.booking.status, 'COMPLETED');
+      assert.equal(result.body.booking.payment.status, 'COMPLETED');
+    }
+  } finally {
+    stripe.paymentIntents.create = previousCreate;
+    stripe.paymentIntents.retrieve = previousRetrieve;
+    if (appServer) await new Promise((resolve, reject) => appServer.close((error) => error ? reject(error) : resolve()));
+    await cleanup();
+  }
+});
