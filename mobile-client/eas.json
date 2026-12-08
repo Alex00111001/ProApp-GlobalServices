@@ -22,6 +22,18 @@
       "env": {
         "NPM_CONFIG_LEGACY_PEER_DEPS": "true"
       }
+    },
+    "staging": {
+      "extends": "preview",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://homeservices-api-staging.onrender.com/api",
+        "EXPO_PUBLIC_PAYMENT_CURRENCY": "EUR",
+        "EXPO_PUBLIC_LEGAL_DOCUMENT_VERSION": "2026-08-30"
+      }
     }
   },
   "submit": {

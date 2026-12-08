@@ -16,6 +16,12 @@
     },
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "668ec00a-24b2-4db2-a522-7c2c012d43e6"
+      }
+    },
+    "owner": "shinobi1824s-team"
   }
 }
