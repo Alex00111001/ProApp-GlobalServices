@@ -3,6 +3,17 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview"
+    },
+    "staging": {
+      "extends": "preview",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://homeservices-api-staging.onrender.com/api",
+        "EXPO_PUBLIC_PAYMENT_CURRENCY": "EUR"
+      }
     }
   }
 }
