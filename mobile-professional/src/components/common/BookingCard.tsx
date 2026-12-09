@@ -12,6 +12,8 @@ const statusMeta: Record<BookingStatus, { label: string; color: string; backgrou
   NO_SHOW: { label: 'No asistió', color: COLORS.danger, background: COLORS.dangerSoft },
 };
 
+const money = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+
 export function BookingCard({ booking, actionLabel, secondaryActionLabel, actionBusy = false, onAction, onSecondaryAction }: {
   booking: Booking;
   actionLabel?: string;
@@ -39,7 +41,11 @@ export function BookingCard({ booking, actionLabel, secondaryActionLabel, action
       <View style={styles.detailRow}>
         <View style={styles.dateIcon}><Ionicons name="calendar-outline" size={17} color={COLORS.muted} /></View>
         <View style={styles.dateCopy}><Text style={styles.detailLabel}>Fecha y hora</Text><Text style={styles.detail}>{date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} · {date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</Text></View>
-        <View style={styles.amountCopy}><Text style={styles.detailLabel}>Neto estimado</Text><Text style={styles.amount}>{booking.professionalEarnings != null ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(booking.professionalEarnings)) : '—'}</Text></View>
+        <View style={styles.amountCopy}>
+          <Text style={styles.detailLabel}>Neto estimado</Text>
+          <Text style={styles.amount}>{booking.professionalEarnings != null ? money.format(Number(booking.professionalEarnings)) : '—'}</Text>
+          <Text style={styles.detail}>Total: {money.format(Number(booking.totalPrice))}</Text>
+        </View>
       </View>
       {actionLabel && onAction ? (
         <View style={styles.actions}>
