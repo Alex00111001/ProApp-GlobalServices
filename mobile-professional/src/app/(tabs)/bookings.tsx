@@ -19,7 +19,7 @@ const filters: Array<{ key: Filter; label: string }> = [
 ];
 
 const actionFor = (status: BookingStatus) => ({
-  PENDING: { label: 'Confirmar solicitud', run: api.confirmBooking, secondary: { label: 'Rechazar', run: api.rejectBooking } },
+  PENDING: { label: 'Aceptar solicitud', run: api.confirmBooking, secondary: { label: 'Rechazar', run: api.rejectBooking } },
   CONFIRMED: { label: 'Iniciar servicio', run: api.startBooking },
   IN_PROGRESS: { label: 'Completar servicio', run: api.completeBooking },
 } as const)[status as 'PENDING' | 'CONFIRMED' | 'IN_PROGRESS'];
@@ -73,7 +73,7 @@ export default function BookingsScreen() {
       <View style={styles.header}>
         <Text style={styles.eyebrow}>AGENDA PROFESIONAL</Text>
         <Text style={styles.title}>Mis reservas</Text>
-        <Text style={styles.subtitle}>Prioriza solicitudes y consulta tu trabajo con claridad.</Text>
+        <Text style={styles.subtitle}>Consulta las solicitudes pendientes y gestiona tus próximos servicios.</Text>
       </View>
 
       <View style={styles.filterWrap}>

@@ -305,11 +305,19 @@ export const BookingDetailScreen: React.FC<{ bookingId?: string }> = ({ bookingI
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
+        {booking.payment?.status === 'COMPLETED' && (
+          <View style={[styles.statusBanner, { backgroundColor: COLORS.successSoft }]} accessibilityRole="summary">
+            <Ionicons name="checkmark-circle" size={20} color={COLORS.successDark} />
+            <Text style={[styles.statusText, { color: COLORS.successDark }]}>
+              {t('bookingJourney.received')}
+            </Text>
+          </View>
+        )}
         {/* Status Banner */}
         <View style={[styles.statusBanner, { backgroundColor: `${getStatusColor(booking.status)}15` }]}>
           <View style={[styles.statusDot, { backgroundColor: getStatusColor(booking.status) }]} />
           <Text style={[styles.statusText, { color: getStatusColor(booking.status) }]}>
-            {getStatusText(booking.status)}
+            {booking.status === 'PENDING' ? t('bookingJourney.pending') : getStatusText(booking.status)}
           </Text>
         </View>
 

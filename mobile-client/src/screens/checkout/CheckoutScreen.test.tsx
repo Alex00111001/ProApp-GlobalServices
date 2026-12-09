@@ -5,11 +5,23 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+jest.mock('react-i18next', () => {
+  const locale = require('@/i18n/locales/en').default;
+  const translation = {
+    i18n: { language: 'en-US' },
+    t: (key: string, values?: { amount: string }) => {
+      const [section, entry] = key.split('.');
+      return locale[section][entry].replace('{{amount}}', values?.amount ?? '');
+    },
+  };
+  return { useTranslation: () => translation };
+});
+
 jest.mock('expo-router', () => {
   const router = { back: jest.fn(), push: jest.fn() };
   return {
     useRouter: () => router,
-    useLocalSearchParams: () => ({ bookingId: 'booking-1', amount: '120' }),
+    useLocalSearchParams: () => ({ bookingId: 'booking-1', amount: '999' }),
   };
 });
 
@@ -59,6 +71,7 @@ describe('CheckoutScreen', () => {
     jest.clearAllMocks();
     mockApiClient.getBookingById.mockResolvedValue({
       totalPrice: 120,
+      currency: 'EUR',
       platformFee: 20,
       professional: { user: { firstName: 'Ana', lastName: 'López' } },
       bookingServices: [{ service: { name: 'Limpieza' } }],
@@ -82,9 +95,10 @@ describe('CheckoutScreen', () => {
     await waitFor(() => expect(screen.getByText('Credit/Debit Card')).toBeTruthy());
     expect(screen.getByLabelText('Payment method: credit or debit card')).toBeTruthy();
     expect(screen.queryByText('Cash on Delivery')).toBeNull();
+    expect(screen.queryByText(/999/)).toBeNull();
 
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Pay Now' }));
+      fireEvent.press(screen.getByRole('button', { name: /Pay .*120\.00/ }));
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();

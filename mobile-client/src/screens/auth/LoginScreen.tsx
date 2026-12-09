@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, StyleProp, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -53,10 +53,11 @@ export const LoginScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.scrollContent as StyleProp<ViewStyle>} keyboardShouldPersistTaps="handled">
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.header}>
-            <View style={styles.brandIcon}><Ionicons name="home" size={28} color={COLORS.white} /><View style={styles.brandVerified}><Ionicons name="checkmark" size={10} color={COLORS.white} /></View></View>
-            <Text style={styles.title}>ServicePro</Text>
+            <View style={styles.brandIcon}><Ionicons name="home-outline" size={25} color={COLORS.primary} /></View>
+            <View style={styles.brandCopy}>
+            <Text style={styles.title}>Home Services</Text>
             <Text style={styles.eyebrow}>{t('authUi.clientAccess')}</Text>
-            <Text style={styles.subtitle}>{t('auth.tagline')}</Text>
+            </View>
           </View>
 
           <View style={styles.form}>
@@ -106,14 +107,11 @@ export const LoginScreen: React.FC = () => {
             <Button
               title={t('auth.signIn')}
               onPress={handleLogin}
-              disabled={isLoading}
+              loading={isLoading}
               fullWidth
+              style={styles.signInButton}
             />
 
-            {isLoading && (
-              <ActivityIndicator size="small" color={COLORS.primary} style={styles.loader} />
-            )}
-            <View style={styles.securityNote}><Ionicons name="shield-checkmark-outline" size={18} color={COLORS.success} /><Text style={styles.securityText}>{t('authUi.secureAccess')}</Text></View>
           </View>
 
           <View style={styles.footer}>
@@ -143,28 +141,21 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: SPACING.xxxl,
-    paddingBottom: SPACING.xl,
-    paddingHorizontal: LAYOUT.screenPadding,
+    gap: SPACING.md,
+    marginHorizontal: LAYOUT.screenPadding,
+    marginTop: SPACING.xl,
+    marginBottom: SPACING.lg,
+    padding: SPACING.lg,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: BORDER_RADIUS.xxl,
   },
-  brandIcon: { width: 64, height: 64, borderRadius: 21, backgroundColor: COLORS.ink, alignItems: 'center', justifyContent: 'center', ...SHADOWS.md },
-  brandVerified: { position: 'absolute', width: 20, height: 20, right: -4, bottom: -4, borderRadius: 10, backgroundColor: COLORS.success, borderWidth: 3, borderColor: COLORS.background, alignItems: 'center', justifyContent: 'center' },
-  title: {
-    fontSize: FONTS.sizes.xxl,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.textPrimary,
-    marginTop: SPACING.lg,
-  },
-  eyebrow: { marginTop: 3, color: COLORS.primary, fontSize: FONTS.sizes.xs, fontWeight: FONTS.weights.bold, letterSpacing: 0.9, textTransform: 'uppercase' },
-  subtitle: {
-    fontSize: FONTS.sizes.md,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.md,
-    textAlign: 'center',
-    lineHeight: 22,
-    maxWidth: 380,
-  },
+  brandIcon: { width: 52, height: 52, borderRadius: 18, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center' },
+  brandCopy: { flex: 1 },
+  title: { fontSize: FONTS.sizes.xl, fontWeight: FONTS.weights.bold, color: COLORS.ink },
+  eyebrow: { marginTop: SPACING.xxs, color: COLORS.primary, fontSize: FONTS.sizes.sm, fontWeight: FONTS.weights.medium },
+  signInButton: { borderRadius: BORDER_RADIUS.full, ...SHADOWS.md },
   form: {
     marginHorizontal: LAYOUT.screenPadding,
     padding: SPACING.xl,
@@ -172,10 +163,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
-    ...SHADOWS.sm,
+    ...SHADOWS.md,
   },
   formTitle: { color: COLORS.textPrimary, fontSize: FONTS.sizes.xl, fontWeight: FONTS.weights.bold },
-  formSubtitle: { color: COLORS.textSecondary, fontSize: FONTS.sizes.sm, lineHeight: 20, marginTop: SPACING.xs, marginBottom: SPACING.xl },
+  formSubtitle: { color: COLORS.textSecondary, fontSize: FONTS.sizes.sm, lineHeight: 20, marginTop: SPACING.xs, marginBottom: SPACING.lg },
   forgotPassword: {
     alignSelf: 'flex-end',
     marginTop: SPACING.sm,
@@ -186,11 +177,6 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: FONTS.weights.medium,
   },
-  loader: {
-    marginTop: SPACING.md,
-  },
-  securityNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginTop: SPACING.lg },
-  securityText: { color: COLORS.textTertiary, fontSize: FONTS.sizes.xs, flexShrink: 1 },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,44 +191,9 @@ const styles = StyleSheet.create({
     marginLeft: SPACING.sm,
     flex: 1,
   },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
-    marginVertical: SPACING.xl,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: COLORS.border,
-  },
-  dividerText: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.textTertiary,
-    paddingHorizontal: SPACING.md,
-  },
-  socialButtons: {
-    paddingHorizontal: SPACING.lg,
-  },
-  socialButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: SPACING.md,
-  },
-  socialButtonText: {
-    fontSize: FONTS.sizes.md,
-    fontWeight: FONTS.weights.medium,
-    color: COLORS.textPrimary,
-    marginLeft: SPACING.md,
-  },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: SPACING.xxl,
