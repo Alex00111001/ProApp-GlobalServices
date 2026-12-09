@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Activi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import { PAYMENT_CURRENCY } from '@/constants/config';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Button } from '@/components/ui';
@@ -19,6 +21,8 @@ interface ServiceItem {
 
 export const BookingFlowScreen: React.FC = () => {
   const router = useRouter();
+  const { t, i18n } = useTranslation();
+  const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: PAYMENT_CURRENCY });
   const params = useLocalSearchParams<{ professionalId?: string; serviceId?: string }>();
   const { professionalId, serviceId } = params;
 
@@ -61,15 +65,10 @@ export const BookingFlowScreen: React.FC = () => {
   const [zipCode, setZipCode] = useState('');
   const [notes, setNotes] = useState('');
 
-  // Calculations
-  const subtotal = selectedServices.reduce((sum, s) => sum + s.price * s.quantity, 0);
-  const platformFee = subtotal * 0.1; // 10% platform fee
-  const total = subtotal + platformFee;
-
   const handleNext = () => {
     if (step === 1) {
       if (selectedServices.length === 0) {
-        Alert.alert('Error', 'Please select at least one service');
+        Alert.alert(t('common.error'), t('bookingJourney.selectService'));
         return;
       }
       setStep(2);
@@ -77,7 +76,7 @@ export const BookingFlowScreen: React.FC = () => {
       setStep(3);
     } else if (step === 3) {
       if (!address || !city || !state || !zipCode) {
-        Alert.alert('Error', 'Please fill in all address fields');
+        Alert.alert(t('common.error'), t('bookingJourney.completeAddress'));
         return;
       }
       createBooking();
@@ -86,7 +85,7 @@ export const BookingFlowScreen: React.FC = () => {
 
   const createBooking = async () => {
     if (!professionalId) {
-      Alert.alert('Error', 'No se ha seleccionado un profesional.');
+      Alert.alert(t('common.error'), t('bookingJourney.createError'));
       return;
     }
 
@@ -115,9 +114,9 @@ export const BookingFlowScreen: React.FC = () => {
       bookingAttempt.current = null;
       
       // Navigate to checkout
-      router.push(`/checkout?bookingId=${response.id}&amount=${total}`);
+      router.push(`/checkout?bookingId=${response.id}`);
     } catch (error) {
-      Alert.alert('Error', 'Failed to create booking. Please try again.');
+      Alert.alert(t('common.error'), t('bookingJourney.createError'));
       console.error(error);
     } finally {
       setIsLoading(false);
@@ -141,12 +140,12 @@ export const BookingFlowScreen: React.FC = () => {
 
   const renderServiceSelection = () => (
     <View style={styles.stepContent}>
-      <Text style={styles.stepTitle}>Select Services</Text>
+      <Text style={styles.stepTitle}>{t('bookingJourney.chooseService')}</Text>
       {selectedServices.map((service, index) => (
         <View key={index} style={styles.serviceCard}>
           <View style={styles.serviceHeader}>
             <Text style={styles.serviceName}>{service.name}</Text>
-            <Text style={styles.servicePrice}>${service.price}</Text>
+            <Text style={styles.servicePrice}>{money.format(service.price)}</Text>
           </View>
           <Text style={styles.serviceDuration}>{service.duration} min</Text>
           <View style={styles.quantityControl}>
@@ -174,16 +173,12 @@ export const BookingFlowScreen: React.FC = () => {
           </View>
         </View>
       ))}
-      <TouchableOpacity style={styles.addServiceButton}>
-        <Ionicons name="add-circle-outline" size={24} color={COLORS.primary} />
-        <Text style={styles.addServiceText}>Add Another Service</Text>
-      </TouchableOpacity>
     </View>
   );
 
   const renderDateTimeSelection = () => (
     <View style={styles.stepContent}>
-      <Text style={styles.stepTitle}>Choose Date & Time</Text>
+      <Text style={styles.stepTitle}>{t('bookingJourney.chooseTime')}</Text>
       
       <TouchableOpacity
         style={styles.dateTimeCard}
@@ -191,9 +186,9 @@ export const BookingFlowScreen: React.FC = () => {
       >
         <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
         <View style={styles.dateTimeInfo}>
-          <Text style={styles.dateTimeLabel}>Date</Text>
+          <Text style={styles.dateTimeLabel}>{t('bookingJourney.date')}</Text>
           <Text style={styles.dateTimeValue}>
-            {selectedDate.toLocaleDateString('en-US', { 
+            {selectedDate.toLocaleDateString(i18n.language, {
               weekday: 'long', 
               year: 'numeric', 
               month: 'long', 
@@ -236,9 +231,9 @@ export const BookingFlowScreen: React.FC = () => {
       >
         <Ionicons name="time-outline" size={24} color={COLORS.primary} />
         <View style={styles.dateTimeInfo}>
-          <Text style={styles.dateTimeLabel}>Time</Text>
+          <Text style={styles.dateTimeLabel}>{t('bookingJourney.time')}</Text>
           <Text style={styles.dateTimeValue}>
-            {selectedTime.toLocaleTimeString('en-US', { 
+            {selectedTime.toLocaleTimeString(i18n.language, {
               hour: '2-digit', 
               minute: '2-digit' 
             })}
@@ -279,11 +274,11 @@ export const BookingFlowScreen: React.FC = () => {
 
   const renderLocationForm = () => (
     <View style={styles.stepContent}>
-      <Text style={styles.stepTitle}>Service Location</Text>
+      <Text style={styles.stepTitle}>{t('bookingJourney.addressTitle')}</Text>
       
       <TextInput
         style={styles.input}
-        placeholder="Street Address"
+        placeholder={t('bookingJourney.address')}
         value={address}
         onChangeText={setAddress}
         placeholderTextColor={COLORS.gray400}
@@ -292,7 +287,7 @@ export const BookingFlowScreen: React.FC = () => {
       <View style={styles.row}>
         <TextInput
           style={[styles.input, styles.halfInput]}
-          placeholder="City"
+          placeholder={t('bookingJourney.city')}
           value={city}
           onChangeText={setCity}
           placeholderTextColor={COLORS.gray400}
@@ -300,7 +295,7 @@ export const BookingFlowScreen: React.FC = () => {
         
         <TextInput
           style={[styles.input, styles.halfInput]}
-          placeholder="State"
+          placeholder={t('bookingJourney.region')}
           value={state}
           onChangeText={setState}
           placeholderTextColor={COLORS.gray400}
@@ -309,7 +304,7 @@ export const BookingFlowScreen: React.FC = () => {
 
       <TextInput
         style={styles.input}
-        placeholder="ZIP Code"
+        placeholder={t('bookingJourney.postalCode')}
         value={zipCode}
         onChangeText={setZipCode}
         keyboardType="number-pad"
@@ -318,7 +313,7 @@ export const BookingFlowScreen: React.FC = () => {
 
       <TextInput
         style={[styles.input, styles.notesInput]}
-        placeholder="Additional Notes (optional)"
+        placeholder={t('bookingJourney.notes')}
         value={notes}
         onChangeText={setNotes}
         multiline
@@ -327,21 +322,8 @@ export const BookingFlowScreen: React.FC = () => {
         placeholderTextColor={COLORS.gray400}
       />
 
-      {/* Order Summary */}
       <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>Order Summary</Text>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Subtotal</Text>
-          <Text style={styles.summaryValue}>${subtotal.toFixed(2)}</Text>
-        </View>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Platform Fee</Text>
-          <Text style={styles.summaryValue}>${platformFee.toFixed(2)}</Text>
-        </View>
-        <View style={[styles.summaryRow, styles.totalRow]}>
-          <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalValue}>${total.toFixed(2)}</Text>
-        </View>
+        <Text style={styles.summaryLabel}>{t('bookingJourney.priceNotice')}</Text>
       </View>
     </View>
   );
@@ -353,7 +335,7 @@ export const BookingFlowScreen: React.FC = () => {
         <TouchableOpacity onPress={() => (step > 1 ? setStep(step - 1) : router.back())}>
           <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Book Service</Text>
+        <Text style={styles.headerTitle}>{t('bookingJourney.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -367,17 +349,11 @@ export const BookingFlowScreen: React.FC = () => {
 
       {/* Bottom Action Bar */}
       <View style={styles.bottomBar}>
-        {step < 3 && (
-          <View style={styles.totalContainer}>
-            <Text style={styles.totalLabel}>Total:</Text>
-            <Text style={styles.totalValue}>${total.toFixed(2)}</Text>
-          </View>
-        )}
         <Button
-          title={step === 3 ? 'Continue to Payment' : 'Continue'}
+          title={t(step === 3 ? 'bookingJourney.review' : 'bookingJourney.next')}
           onPress={handleNext}
           disabled={isLoading}
-          style={styles.continueButton}
+          style={[styles.continueButton, styles.raisedAction]}
         />
       </View>
 
@@ -391,6 +367,7 @@ export const BookingFlowScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  raisedAction: { borderRadius: BORDER_RADIUS.full, ...SHADOWS.md },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -498,23 +475,6 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginHorizontal: SPACING.lg,
   },
-  addServiceButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.lg,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    borderStyle: 'dashed',
-    borderRadius: BORDER_RADIUS.md,
-    marginTop: SPACING.md,
-  },
-  addServiceText: {
-    fontSize: FONTS.sizes.md,
-    color: COLORS.primary,
-    fontWeight: FONTS.weights.medium,
-    marginLeft: SPACING.sm,
-  },
   dateTimeCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -565,41 +525,9 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
     ...SHADOWS.sm,
   },
-  summaryTitle: {
-    fontSize: FONTS.sizes.lg,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.md,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.sm,
-  },
   summaryLabel: {
     fontSize: FONTS.sizes.md,
     color: COLORS.textSecondary,
-  },
-  summaryValue: {
-    fontSize: FONTS.sizes.md,
-    fontWeight: FONTS.weights.semibold,
-    color: COLORS.textPrimary,
-  },
-  totalRow: {
-    marginTop: SPACING.md,
-    paddingTop: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  totalLabel: {
-    fontSize: FONTS.sizes.lg,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.textPrimary,
-  },
-  totalValue: {
-    fontSize: FONTS.sizes.xl,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.primary,
   },
   bottomBar: {
     flexDirection: 'row',
@@ -609,9 +537,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-  },
-  totalContainer: {
-    flex: 1,
   },
   continueButton: {
     flex: 2,

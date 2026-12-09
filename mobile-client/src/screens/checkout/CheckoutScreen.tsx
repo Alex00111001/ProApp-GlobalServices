@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useStripe } from '@stripe/stripe-react-native';
 
 import { Button } from '@/components/ui';
@@ -12,9 +13,8 @@ import { PAYMENT_CURRENCY } from '@/constants/config';
 
 export const CheckoutScreen: React.FC = () => {
   const router = useRouter();
-  const { bookingId, amount } = useLocalSearchParams<{ bookingId: string; amount: string }>();
-  const numericAmount = parseFloat(amount || '0');
-  const currency = PAYMENT_CURRENCY;
+  const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
+  const { t, i18n } = useTranslation();
   
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [isLoading, setIsLoading] = useState(false);
@@ -25,20 +25,23 @@ export const CheckoutScreen: React.FC = () => {
     let active = true;
     apiClient.getBookingById(bookingId)
       .then((data) => { if (active) setBooking(data); })
-      .catch(() => { if (active) Alert.alert('Error', 'No se pudieron cargar los datos de la reserva.'); })
+      .catch(() => { if (active) Alert.alert(t('common.error'), t('bookingJourney.bookingError')); })
       .finally(() => { if (active) setIsBookingLoading(false); });
     return () => { active = false; };
-  }, [bookingId]);
+  }, [bookingId, t]);
 
-  const money = useMemo(() => new Intl.NumberFormat(undefined, { style: 'currency', currency }), [currency]);
+  const currency = booking?.currency ?? PAYMENT_CURRENCY;
+  const money = useMemo(() => new Intl.NumberFormat(i18n.language, { style: 'currency', currency }), [currency, i18n.language]);
   const platformFee = Number(booking?.platformFee ?? 0);
-  const total = Number(booking?.totalPrice ?? numericAmount);
+  const total = Number(booking?.totalPrice ?? NaN);
+  const canPay = Number.isFinite(total) && total > 0;
   const professionalName = [booking?.professional?.user?.firstName, booking?.professional?.user?.lastName].filter(Boolean).join(' ');
   const serviceName = booking?.bookingServices?.map((item: any) => item.service?.name).filter(Boolean).join(', ');
-  const scheduledDate = booking?.scheduledDate ? new Date(booking.scheduledDate).toLocaleString() : '';
+  const scheduledDate = booking?.scheduledDate ? new Date(booking.scheduledDate).toLocaleString(i18n.language) : '';
   const bookingAddress = [booking?.address, booking?.city, booking?.state, booking?.postalCode].filter(Boolean).join(', ');
 
   const handlePayment = async () => {
+    if (!canPay || isLoading) return;
     // Provider-backed card payment is the only supported checkout method.
     setIsLoading(true);
     try {
@@ -48,7 +51,7 @@ export const CheckoutScreen: React.FC = () => {
       // Initialize payment sheet
       const { error: initError } = await initPaymentSheet({
         paymentIntentClientSecret: response.clientSecret,
-        merchantDisplayName: 'ServicePro',
+        merchantDisplayName: 'Home Services',
         returnURL: 'homeservices-client://checkout',
       });
 
@@ -65,11 +68,10 @@ export const CheckoutScreen: React.FC = () => {
 
       await apiClient.confirmPayment(bookingId, response.paymentIntentId);
 
-      // Payment successful
-      Alert.alert('Success', 'Payment completed! Your booking is confirmed.');
+      Alert.alert(t('bookingJourney.received'));
       router.push(`/booking/${bookingId}`);
-    } catch (error: any) {
-      Alert.alert('Payment Failed', error.message || 'Please try again');
+    } catch {
+      Alert.alert(t('bookingJourney.paymentError'), t('bookingJourney.tryAgain'));
     } finally {
       setIsLoading(false);
     }
@@ -79,22 +81,22 @@ export const CheckoutScreen: React.FC = () => {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.goBack')} hitSlop={12}>
           <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Checkout</Text>
+        <Text style={styles.headerTitle}>{t('bookingJourney.checkout')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Booking Summary */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Booking Summary</Text>
+          <Text style={styles.sectionTitle}>{t('bookingJourney.summary')}</Text>
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
               <Ionicons name="person-outline" size={20} color={COLORS.primary} />
               <View style={styles.summaryInfo}>
-                <Text style={styles.summaryLabel}>Professional</Text>
+                <Text style={styles.summaryLabel}>{t('common.professional')}</Text>
                 <Text style={styles.summaryValue}>{professionalName}</Text>
               </View>
             </View>
@@ -102,7 +104,7 @@ export const CheckoutScreen: React.FC = () => {
             <View style={styles.summaryRow}>
               <Ionicons name="construct-outline" size={20} color={COLORS.primary} />
               <View style={styles.summaryInfo}>
-                <Text style={styles.summaryLabel}>Service</Text>
+                <Text style={styles.summaryLabel}>{t('bookingJourney.service')}</Text>
                 <Text style={styles.summaryValue}>{serviceName}</Text>
               </View>
             </View>
@@ -110,7 +112,7 @@ export const CheckoutScreen: React.FC = () => {
             <View style={styles.summaryRow}>
               <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
               <View style={styles.summaryInfo}>
-                <Text style={styles.summaryLabel}>Date & Time</Text>
+                <Text style={styles.summaryLabel}>{t('common.dateTime')}</Text>
                 <Text style={styles.summaryValue}>{scheduledDate}</Text>
               </View>
             </View>
@@ -118,7 +120,7 @@ export const CheckoutScreen: React.FC = () => {
             <View style={styles.summaryRow}>
               <Ionicons name="location-outline" size={20} color={COLORS.primary} />
               <View style={styles.summaryInfo}>
-                <Text style={styles.summaryLabel}>Location</Text>
+                <Text style={styles.summaryLabel}>{t('common.location')}</Text>
                 <Text style={styles.summaryValue}>{bookingAddress}</Text>
               </View>
             </View>
@@ -127,12 +129,12 @@ export const CheckoutScreen: React.FC = () => {
 
         {/* Payment Method */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
+          <Text style={styles.sectionTitle}>{t('common.payment')}</Text>
           
           <View
             style={[styles.paymentOption, styles.paymentOptionSelected]}
             accessible
-            accessibilityLabel="Payment method: credit or debit card"
+            accessibilityLabel={t('bookingJourney.cardLabel')}
           >
             <View style={styles.paymentOptionLeft}>
               <Ionicons 
@@ -141,7 +143,7 @@ export const CheckoutScreen: React.FC = () => {
                 color={COLORS.primary}
               />
               <Text style={[styles.paymentOptionText, styles.paymentOptionTextSelected]}>
-                Credit/Debit Card
+                {t('bookingJourney.card')}
               </Text>
             </View>
             <Ionicons 
@@ -154,20 +156,20 @@ export const CheckoutScreen: React.FC = () => {
 
         {/* Price Breakdown */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Price Details</Text>
+          <Text style={styles.sectionTitle}>{t('bookingJourney.price')}</Text>
           <View style={styles.priceCard}>
             <View style={styles.priceRow}>
-              <Text style={styles.priceLabel}>Service Cost</Text>
-              <Text style={styles.priceValue}>{money.format(total - platformFee)}</Text>
+              <Text style={styles.priceLabel}>{t('bookingJourney.serviceCost')}</Text>
+              <Text style={styles.priceValue}>{canPay ? money.format(total - platformFee) : '—'}</Text>
             </View>
             <View style={styles.priceRow}>
-              <Text style={styles.priceLabel}>Platform Fee (included)</Text>
+              <Text style={styles.priceLabel}>{t('bookingJourney.fee')}</Text>
               <Text style={styles.priceValue}>{money.format(platformFee)}</Text>
             </View>
             <View style={styles.divider} />
             <View style={[styles.priceRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{money.format(total)}</Text>
+              <Text style={styles.totalLabel}>{t('bookingJourney.total')}</Text>
+              <Text style={styles.totalValue}>{canPay ? money.format(total) : '—'}</Text>
             </View>
           </View>
         </View>
@@ -176,7 +178,7 @@ export const CheckoutScreen: React.FC = () => {
         <View style={styles.securityNotice}>
           <Ionicons name="shield-checkmark" size={24} color={COLORS.success} />
           <Text style={styles.securityText}>
-            Your payment is secure and encrypted. We don't store your card information.
+            {t('bookingJourney.whatNext')}
           </Text>
         </View>
 
@@ -186,14 +188,14 @@ export const CheckoutScreen: React.FC = () => {
       {/* Bottom Action Bar */}
       <View style={styles.bottomBar}>
         <View style={styles.totalContainer}>
-          <Text style={styles.totalLabelSmall}>Total to pay:</Text>
-          <Text style={styles.totalValueSmall}>{money.format(total)}</Text>
+          <Text style={styles.totalLabelSmall}>{t('bookingJourney.total')}</Text>
+          <Text style={styles.totalValueSmall}>{canPay ? money.format(total) : '—'}</Text>
         </View>
         <Button
-          title="Pay Now"
+          title={canPay ? t('bookingJourney.pay', { amount: money.format(total) }) : t('common.payment')}
           onPress={handlePayment}
-          disabled={isLoading || isBookingLoading || !booking}
-          style={styles.payButton}
+          disabled={isLoading || isBookingLoading || !canPay}
+          style={[styles.payButton, styles.raisedAction]}
         />
       </View>
 
@@ -207,6 +209,7 @@ export const CheckoutScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  raisedAction: { borderRadius: BORDER_RADIUS.full, ...SHADOWS.md },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -292,7 +295,7 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
   },
   priceCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.primarySoft,
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.lg,
     ...SHADOWS.sm,

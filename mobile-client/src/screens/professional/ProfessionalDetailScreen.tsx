@@ -9,6 +9,7 @@ import { Button } from '@/components/ui';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '@/constants/theme';
 import { ProfessionalProfile, Portfolio, Certification } from '@/types';
 import { apiClient } from '@/services/api';
+import { PAYMENT_CURRENCY } from '@/constants/config';
 import { useTranslation } from 'react-i18next';
 
 interface ProfessionalDetailScreenProps {
@@ -20,7 +21,8 @@ interface ProfessionalDetailScreenProps {
 
 export const ProfessionalDetailScreen: React.FC = () => {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: PAYMENT_CURRENCY });
   const params = useLocalSearchParams<{ id?: string }>();
   const [professional, setProfessional] = useState<ProfessionalDetailScreenProps['professional'] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -45,7 +47,7 @@ export const ProfessionalDetailScreen: React.FC = () => {
   if (!professional) {
     return (
       <SafeAreaView style={styles.container}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backButton} accessibilityRole="button" accessibilityLabel={t('common.goBack')} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.lg }}>
@@ -73,15 +75,16 @@ export const ProfessionalDetailScreen: React.FC = () => {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header Image */}
         <View style={styles.headerImageContainer}>
-          <Image
-            source={professional.user.avatar ? { uri: professional.user.avatar } : require('../../../assets/icon.png')}
-            style={styles.headerImage}
-          />
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          {professional.user.avatar ? (
+            <Image source={{ uri: professional.user.avatar }} style={styles.headerImage} />
+          ) : (
+            <View style={styles.profileBackdrop}>
+              <Ionicons name="home-outline" size={44} color={COLORS.primary} />
+              <Text style={styles.profileLead}>{t('bookingJourney.profileLead')}</Text>
+            </View>
+          )}
+          <TouchableOpacity style={styles.backButton} accessibilityRole="button" accessibilityLabel={t('common.goBack')} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={24} color={COLORS.white} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.favoriteButton}>
-            <Ionicons name="heart-outline" size={24} color={COLORS.white} />
           </TouchableOpacity>
         </View>
 
@@ -140,7 +143,7 @@ export const ProfessionalDetailScreen: React.FC = () => {
             >
               <View style={styles.serviceHeader}>
                 <Text style={styles.serviceName}>{service.name}</Text>
-                <Text style={styles.servicePrice}>${service.price}</Text>
+                <Text style={styles.servicePrice}>{money.format(service.price)}</Text>
               </View>
               <Text style={styles.serviceDescription}>{service.description}</Text>
               <View style={styles.serviceMeta}>
@@ -192,7 +195,7 @@ export const ProfessionalDetailScreen: React.FC = () => {
       <View style={styles.bottomBar}>
         <View style={styles.priceContainer}>
           <Text style={styles.priceLabel}>{t('professionalDetail.startingAt')}</Text>
-          <Text style={styles.priceValue}>${professional.hourlyRate}/hr</Text>
+          <Text style={styles.priceValue}>{t('bookingJourney.rate', { amount: money.format(Number(professional.hourlyRate)) })}</Text>
         </View>
         <Button
           title={t('professionalDetail.bookNow')}
@@ -200,7 +203,7 @@ export const ProfessionalDetailScreen: React.FC = () => {
             const firstServiceId = professional.services?.[0]?.id;
             router.push(`/booking/new?professionalId=${professional.id}${firstServiceId ? `&serviceId=${firstServiceId}` : ''}`);
           }}
-          style={styles.bookButton}
+          style={[styles.bookButton, styles.raisedAction]}
         />
       </View>
     </SafeAreaView>
@@ -208,14 +211,22 @@ export const ProfessionalDetailScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  raisedAction: { borderRadius: BORDER_RADIUS.full, ...SHADOWS.md },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
   headerImageContainer: {
     position: 'relative',
-    height: 200,
+    height: 190,
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.sm,
+    borderRadius: BORDER_RADIUS.xl,
+    overflow: 'hidden',
+    backgroundColor: COLORS.primarySoft,
   },
+  profileBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: SPACING.sm },
+  profileLead: { color: COLORS.ink, fontSize: FONTS.sizes.md, fontWeight: FONTS.weights.semibold, textAlign: 'center' },
   headerImage: {
     width: '100%',
     height: '100%',
@@ -224,14 +235,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: SPACING.lg,
     left: SPACING.lg,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: BORDER_RADIUS.full,
-    padding: SPACING.sm,
-  },
-  favoriteButton: {
-    position: 'absolute',
-    top: SPACING.lg,
-    right: SPACING.lg,
     backgroundColor: 'rgba(0,0,0,0.5)',
     borderRadius: BORDER_RADIUS.full,
     padding: SPACING.sm,
